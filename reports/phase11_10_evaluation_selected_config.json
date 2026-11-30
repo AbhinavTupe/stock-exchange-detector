@@ -1,0 +1,44 @@
+{
+  "candidate": "Combined experimental 15-minute within-bucket scan with calibrated persistence gate",
+  "eligible_for_integration": false,
+  "official_pipeline_modified": false,
+  "parameters": {
+    "cpu:active_trading": {
+      "combined_score_threshold": 8.010515469713406,
+      "minimum_abnormal_run_seconds": 5
+    },
+    "cpu:closing": {
+      "combined_score_threshold": 6.538871000828073,
+      "minimum_abnormal_run_seconds": 4
+    },
+    "cpu:opening": {
+      "combined_score_threshold": 5.5562179807301595,
+      "minimum_abnormal_run_seconds": 4
+    },
+    "ram:active_trading": {
+      "combined_score_threshold": 6.94637929718998,
+      "minimum_abnormal_run_seconds": 4
+    },
+    "ram:closing": {
+      "combined_score_threshold": 6.628418694010081,
+      "minimum_abnormal_run_seconds": 4
+    },
+    "ram:opening": {
+      "combined_score_threshold": 6.569800949137539,
+      "minimum_abnormal_run_seconds": 4
+    },
+    "tps:active_trading": {
+      "combined_score_threshold": 8.313533182497219,
+      "minimum_abnormal_run_seconds": 5
+    },
+    "tps:closing": {
+      "combined_score_threshold": 5.5068728267244795,
+      "minimum_abnormal_run_seconds": 5
+    },
+    "tps:opening": {
+      "combined_score_threshold": 6.428272825650159,
+      "minimum_abnormal_run_seconds": 4
+    }
+  },
+  "selected_from_calibration_normal_controls_only": true
+}

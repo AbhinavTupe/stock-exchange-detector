@@ -3,15 +3,15 @@
 __pycache__/
 .pytest_cache/
 data/*
-!data/reference_v*/
+
 # Local project backups
 .phase11_20_backup/
 
-# Local datasets and reference data
-data/
-
 # Generated evaluation reports and outputs
 reports/*.json
+!reports/phase11_10_evaluation_selected_config.json
+!reports/phase11_2_duration_aware_evaluation.json
+!reports/phase11_2_mild_shift_fn_analysis.json
 reports/*.csv
 reports/*.png
 

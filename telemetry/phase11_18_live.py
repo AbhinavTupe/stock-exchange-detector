@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import sqlite3
 from functools import lru_cache
@@ -11,12 +12,21 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from telemetry.experimental_shadow import METRICS
-from telemetry.phase11_18_detector import score_rolling_minutes
+from telemetry.phase11_18_detector import (
+    DEFAULT_BASELINE_CUTOFF_DATE,
+    PHASE11_18_CONFIG,
+    _current_reference_dates,
+    _median_and_scale,
+    _time_aware_references,
+    _validate_baseline_cutoff_date,
+    calculate_workload_adjustment,
+    score_rolling_minutes,
+)
 
-LIVE_WINDOW_SECONDS = 60
-EVALUATION_STRIDE_SECONDS = 15
-ROBUST_Z_THRESHOLD = 4.0
-MIN_PERSISTENCE_SECONDS = 10
+LIVE_WINDOW_SECONDS = PHASE11_18_CONFIG.window_seconds
+EVALUATION_STRIDE_SECONDS = PHASE11_18_CONFIG.cadence_seconds
+ROBUST_Z_THRESHOLD = PHASE11_18_CONFIG.live_score_threshold
+MIN_PERSISTENCE_SECONDS = PHASE11_18_CONFIG.persistence_seconds
 INDIA = ZoneInfo("Asia/Kolkata")
 
 
@@ -57,6 +67,13 @@ def initialize_live_store(database_path: str | Path) -> Path:
                 detection_latency_seconds REAL,
                 injection_id TEXT,
                 injection_start_utc TEXT,
+                mode TEXT NOT NULL DEFAULT 'current',
+                config_version TEXT NOT NULL DEFAULT 'phase11.18-baseline-v1',
+                reference_dates_json TEXT NOT NULL DEFAULT '[]',
+                fallback_reason TEXT,
+                expected_before_adjustment REAL,
+                expected_after_adjustment REAL,
+                adjustment_explanation TEXT,
                 explanation TEXT NOT NULL,
                 PRIMARY KEY(evaluation_timestamp_utc, metric)
             )
@@ -72,19 +89,44 @@ def initialize_live_store(database_path: str | Path) -> Path:
             connection.execute(
                 "ALTER TABLE phase11_18_live_decisions ADD COLUMN injection_id TEXT"
             )
+        additions = {
+            "mode": "TEXT NOT NULL DEFAULT 'current'",
+            "config_version": "TEXT NOT NULL DEFAULT 'phase11.18-baseline-v1'",
+            "reference_dates_json": "TEXT NOT NULL DEFAULT '[]'",
+            "fallback_reason": "TEXT",
+            "expected_before_adjustment": "REAL",
+            "expected_after_adjustment": "REAL",
+            "adjustment_explanation": "TEXT",
+        }
+        for name, declaration in additions.items():
+            if name not in columns:
+                connection.execute(
+                    f"ALTER TABLE phase11_18_live_decisions "
+                    f"ADD COLUMN {name} {declaration}"
+                )
     return store
 
 
 @lru_cache(maxsize=256)
 def _baseline_references(
-    baseline_path: str, phase: str, slot: str
+    baseline_path: str,
+    phase: str,
+    slot: str,
+    baseline_cutoff_date: str = DEFAULT_BASELINE_CUTOFF_DATE,
 ) -> dict[str, list[list[float]]]:
     from telemetry.phase11_18_detector import _clean_references
 
+    baseline_cutoff_date = _validate_baseline_cutoff_date(baseline_cutoff_date)
     path = Path(baseline_path).resolve()
     uri = f"{path.as_uri()}?mode=ro"
     with sqlite3.connect(uri, uri=True, timeout=5) as connection:
-        return _clean_references(connection, phase, slot)
+        connection.row_factory = sqlite3.Row
+        return _clean_references(
+            connection,
+            phase,
+            slot,
+            cutoff_date=baseline_cutoff_date,
+        )
 
 
 def _session_for(local: datetime) -> str | None:
@@ -102,12 +144,54 @@ def _slot_start(local: datetime) -> datetime:
     return local.replace(minute=(local.minute // 15) * 15, second=0, microsecond=0)
 
 
+def _feature_switch(value: bool | None, config_value: bool, environment_name: str) -> bool:
+    if value is not None:
+        if type(value) is not bool:
+            raise ValueError(f"{environment_name} must be a boolean.")
+        return value
+    environment_value = os.getenv(environment_name)
+    if environment_value is None:
+        return config_value
+    normalized = environment_value.strip().lower()
+    if normalized in ("1", "true", "yes", "on"):
+        return True
+    if normalized in ("0", "false", "no", "off"):
+        return False
+    raise ValueError(f"{environment_name} must be a boolean value.")
+
+
 def process_phase11_18_live_sample(
     database_path: str | Path,
     baseline_database_path: str | Path,
     evaluation_timestamp: datetime,
+    *,
+    baseline_cutoff_date: str = DEFAULT_BASELINE_CUTOFF_DATE,
+    weekday_matching: bool | None = None,
+    workload_adjustment: bool | None = None,
 ) -> int:
     """Score the latest aligned 60 seconds; caller invokes on 15s boundaries."""
+    baseline_cutoff_date = _validate_baseline_cutoff_date(baseline_cutoff_date)
+    weekday_enabled = _feature_switch(
+        weekday_matching,
+        PHASE11_18_CONFIG.weekday_matching_enabled,
+        "PHASE11_18_WEEKDAY_MATCHING",
+    )
+    workload_enabled = _feature_switch(
+        workload_adjustment,
+        PHASE11_18_CONFIG.workload_adjustment_enabled,
+        "PHASE11_18_WORKLOAD_ADJUSTMENT",
+    )
+    mode = (
+        "weekday+workload" if weekday_enabled and workload_enabled
+        else "weekday" if weekday_enabled
+        else "workload" if workload_enabled
+        else "current"
+    )
+    config_version = (
+        PHASE11_18_CONFIG.version
+        if mode == "current"
+        else f"{PHASE11_18_CONFIG.version}+{PHASE11_18_CONFIG.adaptive_version}"
+    )
     timestamp = evaluation_timestamp.astimezone(timezone.utc)
     if timestamp.second % EVALUATION_STRIDE_SECONDS != 0:
         return 0
@@ -167,10 +251,44 @@ def process_phase11_18_live_sample(
     injection_id = injected_samples[0][1] if injected_samples else None
     latest_str = timestamp.isoformat()
     baseline_file = Path(baseline_database_path).resolve()
+    reference_metadata: dict[str, Any] = {
+        "reference_dates": [],
+        "fallback": None,
+        "ready": True,
+    }
     try:
-        references_by_metric = _baseline_references(
-            str(baseline_file), phase, slot
-        )
+        if weekday_enabled:
+            baseline_uri = f"{baseline_file.as_uri()}?mode=ro"
+            with sqlite3.connect(baseline_uri, uri=True, timeout=5) as baseline:
+                baseline.row_factory = sqlite3.Row
+                reference_metadata = _time_aware_references(
+                    baseline,
+                    phase,
+                    slot,
+                    evaluated_date=local_end.date().isoformat(),
+                    cutoff_date=baseline_cutoff_date,
+                )
+            references_by_metric = reference_metadata["references"]
+        else:
+            references_by_metric = _baseline_references(
+                str(baseline_file), phase, slot, baseline_cutoff_date
+            )
+            baseline_uri = f"{baseline_file.as_uri()}?mode=ro"
+            with sqlite3.connect(baseline_uri, uri=True, timeout=5) as baseline:
+                reference_metadata["reference_dates"] = _current_reference_dates(
+                    baseline,
+                    phase,
+                    slot,
+                    cutoff_date=baseline_cutoff_date,
+                )
+            if len(reference_metadata["reference_dates"]) != PHASE11_18_CONFIG.reference_count:
+                raise ValueError("Reference dates do not match the loaded baseline count.")
+        if not reference_metadata["ready"]:
+            raise ValueError(
+                "INSUFFICIENT_DATA: only "
+                f"{len(reference_metadata['reference_dates'])} clean past references; "
+                f"{PHASE11_18_CONFIG.reference_count} required"
+            )
     except (OSError, sqlite3.Error, ValueError) as error:
         with _connect(store) as connection:
             for metric in METRICS:
@@ -179,32 +297,129 @@ def process_phase11_18_live_sample(
                     INSERT OR REPLACE INTO phase11_18_live_decisions
                     (evaluation_timestamp_utc,metric,window_start_utc,window_end_utc,
                      session_phase,slot_start_local,sample_count,readiness_state,status,
-                     severity,threshold,injection_id,injection_start_utc,explanation)
-                    VALUES(?,?,?,?,?,?,?,'INSUFFICIENT_DATA','INSUFFICIENT_DATA',
-                           'UNRATED',?,?,?,?)
+                     severity,threshold,injection_id,injection_start_utc,mode,
+                     config_version,reference_dates_json,fallback_reason,
+                     adjustment_explanation,explanation)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     """,
                     (
                         latest_str, metric, times[0].isoformat(), latest_str,
-                        phase, slot, len(rows), ROBUST_Z_THRESHOLD,
+                        phase, slot, len(rows), "INSUFFICIENT_DATA",
+                        "INSUFFICIENT_DATA", "UNRATED", ROBUST_Z_THRESHOLD,
                         injection_id,
                         injection_start.isoformat() if injection_start else None,
+                        mode,
+                        config_version,
+                        json.dumps(reference_metadata["reference_dates"]),
+                        reference_metadata["fallback"],
+                        "adjustment_not_applied",
                         f"Clean same-session baseline unavailable: {error}",
                     ),
                 )
         return len(METRICS)
 
+    history_rows: list[sqlite3.Row] = []
+    history_aligned = False
+    if workload_enabled:
+        with sqlite3.connect(f"{live.as_uri()}?mode=ro", uri=True, timeout=5) as source:
+            source.row_factory = sqlite3.Row
+            history_rows = source.execute(
+                """
+                SELECT timestamp_utc,cpu_utilization_pct,ram_utilization_pct,
+                       transaction_throughput_tps
+                FROM telemetry_samples
+                WHERE timestamp_utc < ?
+                ORDER BY timestamp_utc DESC
+                LIMIT ?
+                """,
+                (
+                    times[0].isoformat(),
+                    PHASE11_18_CONFIG.workload_history_seconds,
+                ),
+            ).fetchall()
+        history_rows.reverse()
+        history_times = [
+            datetime.fromisoformat(row["timestamp_utc"]).astimezone(timezone.utc)
+            for row in history_rows
+        ]
+        history_aligned = (
+            len(history_rows) == PHASE11_18_CONFIG.workload_history_seconds
+            and all(
+                (right - left).total_seconds() == 1
+                for left, right in zip(history_times, history_times[1:])
+            )
+            and (times[0] - history_times[-1]).total_seconds() == 1
+            and all(
+                _session_for(value.astimezone(INDIA)) == phase
+                and _slot_start(value.astimezone(INDIA)) == bucket_start_local
+                for value in history_times
+            )
+        )
+
     with _connect(store) as connection:
         for metric in METRICS:
-            scale_floor = 150.0 if metric == "tps" else 1.0
+            scale_floor = PHASE11_18_CONFIG.scale_floors[metric]
             references = [
                 values[offset:offset + LIVE_WINDOW_SECONDS]
                 for values in references_by_metric[metric]
             ]
+            expected_adjustments = None
+            adjustment_reasons = None
+            adjustment_result = None
+            if workload_enabled:
+                expected_reference_means = [
+                    sum(reference[offset:offset + LIVE_WINDOW_SECONDS])
+                    / LIVE_WINDOW_SECONDS
+                    for reference in references
+                ]
+                expected_before, window_scale = _median_and_scale(
+                    expected_reference_means,
+                    scale_floor=scale_floor,
+                )
+                history_start = offset - PHASE11_18_CONFIG.workload_history_seconds
+                if history_aligned and history_start >= 0:
+                    previous_values = [float(row[{
+                        "cpu": "cpu_utilization_pct",
+                        "ram": "ram_utilization_pct",
+                        "tps": "transaction_throughput_tps",
+                    }[metric]]) for row in history_rows]
+                    previous_reference_centers = []
+                    previous_reference_scales = []
+                    for sample_offset in range(history_start, offset):
+                        center, scale = _median_and_scale(
+                            [
+                                reference[sample_offset]
+                                for reference in references_by_metric[metric]
+                            ],
+                            scale_floor=scale_floor,
+                        )
+                        previous_reference_centers.append(center)
+                        previous_reference_scales.append(scale)
+                else:
+                    previous_values = []
+                    previous_reference_centers = []
+                    previous_reference_scales = []
+                adjustment_result = calculate_workload_adjustment(
+                    metric,
+                    expected=expected_before,
+                    robust_scale=window_scale,
+                    previous_values=previous_values,
+                    previous_reference_centers=previous_reference_centers,
+                    previous_reference_scales=previous_reference_scales,
+                )
+                expected_adjustments = [
+                    adjustment_result["expected_adjustment"]
+                ] * LIVE_WINDOW_SECONDS
+                adjustment_reasons = [
+                    adjustment_result["reason"]
+                ] * LIVE_WINDOW_SECONDS
             result = score_rolling_minutes(
                 sample_data[metric],
                 references,
                 threshold=ROBUST_Z_THRESHOLD,
                 scale_floor=scale_floor,
+                expected_adjustments=expected_adjustments,
+                adjustment_reasons=adjustment_reasons,
             )[0]
             status = str(result["status"])
             detected = status in ("HIGH_ANOMALY", "LOW_ANOMALY")
@@ -213,6 +428,19 @@ def process_phase11_18_live_sample(
                 if detected and injection_start is not None
                 else None
             )
+            expected_before_adjustment = (
+                result.get("expected_before_adjustment", result["expected_mean"])
+            )
+            expected_after_adjustment = (
+                result.get("expected_after_adjustment", result["expected_mean"])
+            )
+            adjustment_explanation = (
+                adjustment_result["reason"]
+                if adjustment_result is not None
+                else "disabled"
+            )
+            date_summary = ", ".join(reference_metadata["reference_dates"])
+            fallback_summary = reference_metadata["fallback"] or "none"
             connection.execute(
                 """
                 INSERT OR REPLACE INTO phase11_18_live_decisions
@@ -220,21 +448,33 @@ def process_phase11_18_live_sample(
                  session_phase,slot_start_local,sample_count,readiness_state,status,
                  direction,severity,score,threshold,expected_value,actual_value,
                  longest_abnormal_run_seconds,detection_latency_seconds,
-                 injection_id,injection_start_utc,explanation)
-                VALUES(?,?,?,?,?,?,?,'BASELINE_READY',?,?,?,?,?,?,?,?,?,?,?,?)
+                 injection_id,injection_start_utc,mode,config_version,
+                 reference_dates_json,fallback_reason,expected_before_adjustment,
+                 expected_after_adjustment,adjustment_explanation,explanation)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
                     latest_str, metric, times[0].isoformat(), latest_str, phase, slot,
-                    len(rows), status, result["direction"],
+                    len(rows), "BASELINE_READY", status, result["direction"],
                     "UNRATED" if detected else "NONE", result["score"],
                     result["threshold"], result["expected_mean"], result["target_mean"],
                     result["longest_abnormal_run_seconds"], latency, injection_id,
                     injection_start.isoformat() if injection_start else None,
+                    mode,
+                    config_version,
+                    json.dumps(reference_metadata["reference_dates"]),
+                    reference_metadata["fallback"],
+                    expected_before_adjustment,
+                    expected_after_adjustment,
+                    adjustment_explanation,
                     "Phase 11.18 live rolling-minute score; "
                     f"{LIVE_WINDOW_SECONDS}s window, {EVALUATION_STRIDE_SECONDS}s stride, "
                     f"{len(references)} clean same-session/same-slot baselines; "
                     f"persistence {result['longest_abnormal_run_seconds']}/"
-                    f"{MIN_PERSISTENCE_SECONDS}s.",
+                    f"{MIN_PERSISTENCE_SECONDS}s; mode={mode}; "
+                    f"config={config_version}; references={date_summary}; "
+                    f"fallback={fallback_summary}; adjustment={adjustment_explanation}; "
+                    f"expected={expected_before_adjustment}->{expected_after_adjustment}.",
                 ),
             )
     return len(METRICS)
