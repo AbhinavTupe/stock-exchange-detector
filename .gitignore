@@ -1,0 +1,29 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+data/*
+!data/reference_v*/
+# Local project backups
+.phase11_20_backup/
+
+# Local datasets and reference data
+data/
+
+# Generated evaluation reports and outputs
+reports/*.json
+reports/*.csv
+reports/*.png
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.sqlite3-journal
+
+# Environment and secrets
+.env
+.env.*
+!.env.example

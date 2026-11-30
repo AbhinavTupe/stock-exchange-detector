@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#08111f">
+    <title>Ariviti | Infrastructure Observability</title>
+    <link rel="stylesheet" href="/dashboard/styles.css">
+    <script src="/dashboard/dashboard.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/dashboard/" aria-label="Ariviti dashboard home">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span class="brand-copy"><strong>ARIVITI</strong><small>INFRASTRUCTURE OBSERVABILITY</small></span>
+        </a>
+        <div class="topbar-right">
+          <span class="sim-badge"><span class="badge-dot"></span>NSE_SIM <span class="badge-divider">—</span> <span id="run-mode">REAL-TIME</span> <span class="badge-divider">—</span> SIMULATED DATA</span>
+          <div class="connection" id="connection-status" role="status" aria-live="polite">
+            <span class="connection-dot"></span><span id="connection-label">Connecting</span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">MARKET INFRASTRUCTURE / LIVE MONITOR</p>
+            <h1>System overview</h1>
+            <p class="subheading">Synthetic infrastructure signals and detector-generated events.</p>
+          </div>
+          <div class="heading-actions">
+            <span id="updated-at" class="updated-at">Waiting for samples…</span>
+            <button type="button" class="refresh-button" id="refresh-button" aria-label="Refresh dashboard">
+              <span aria-hidden="true">↻</span> Refresh
+            </button>
+          </div>
+        </section>
+
+        <div class="notice notice-error" id="error-notice" role="alert" hidden></div>
+        <div class="notice notice-stale" id="stale-notice" role="status" hidden>
+          Latest persisted telemetry is stale. Displayed values are not a live reading.
+        </div>
+
+        <section class="injection-panel panel" aria-labelledby="injection-heading">
+          <div class="injection-copy">
+            <p class="eyebrow">CONTROLLED DEMO</p>
+            <h2 id="injection-heading">Controlled metric injection</h2>
+            <p>Inject exact CPU, RAM, or TPS values through the telemetry worker. Select multiple metrics for a simultaneous injection. Injected samples are labelled and excluded from historical baseline learning. Phase 11.18 evaluates rolling 60-second windows; the Phase 11.10 + Isolation Forest comparison waits for completed 15-minute buckets.</p>
+            <div class="injection-state-line">
+              <span class="injection-state-dot" id="injection-state-dot"></span>
+              <strong id="injection-state">Checking injection status…</strong>
+              <span id="injection-status-detail">Control is limited to this computer.</span>
+            </div>
+          </div>
+          <form id="injection-form" class="injection-controls">
+            <div class="injection-metric-targets">
+              <fieldset class="injection-metric-target">
+                <legend><label><input id="injection-cpu-enabled" type="checkbox" checked> CPU</label></legend>
+                <label>Direction
+                  <select id="injection-cpu-direction">
+                    <option value="HIGH">HIGH</option><option value="LOW">LOW</option>
+                  </select>
+                </label>
+                <label>Target (%)
+                  <input id="injection-cpu-target" type="number" min="0" max="100" step="0.1" value="95">
+                </label>
+              </fieldset>
+              <fieldset class="injection-metric-target">
+                <legend><label><input id="injection-ram-enabled" type="checkbox"> RAM</label></legend>
+                <label>Direction
+                  <select id="injection-ram-direction">
+                    <option value="HIGH">HIGH</option><option value="LOW">LOW</option>
+                  </select>
+                </label>
+                <label>Target (%)
+                  <input id="injection-ram-target" type="number" min="0" max="100" step="0.1" value="95">
+                </label>
+              </fieldset>
+              <fieldset class="injection-metric-target">
+                <legend><label><input id="injection-tps-enabled" type="checkbox"> TPS</label></legend>
+                <label>Direction
+                  <select id="injection-tps-direction">
+                    <option value="HIGH">HIGH</option><option value="LOW">LOW</option>
+                  </select>
+                </label>
+                <label>Target (TPS)
+                  <input id="injection-tps-target" type="number" min="0" max="10000" step="1" value="9000">
+                </label>
+              </fieldset>
+            </div>
+            <label>Duration (simulated)
+              <select id="injection-duration" name="duration_seconds">
+                <option value="30">30 seconds</option>
+                <option value="300">5 minutes</option>
+                <option value="450">7.5 minutes</option>
+                <option value="600">10 minutes</option>
+                <option value="900" selected>15 minutes</option>
+                <option value="1800">30 minutes</option>
+              </select>
+            </label>
+            <label>Start time (local, optional)
+              <input id="injection-start-time" type="datetime-local">
+            </label>
+            <button type="submit" class="injection-start" id="injection-start">Start Injection</button>
+            <button type="button" class="injection-stop" id="injection-stop" disabled>Stop</button>
+            <div class="injection-error" id="injection-error" role="alert" hidden></div>
+          </form>
+        </section>
+
+        <section class="section-block injection-monitor-section" aria-labelledby="injection-monitor-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">INJECTION-SCOPED · PERSISTED EVIDENCE</p>
+              <h2 id="injection-monitor-heading">Live Anomaly Monitor</h2>
+            </div>
+            <span class="analysis-status status-pending-configuration" id="monitor-lifecycle">NO INJECTION</span>
+          </div>
+          <div class="monitor-detection-status is-pending" id="monitor-detection-status" role="status" aria-live="polite">
+            <span>Current injection decision</span>
+            <strong id="monitor-detection-label">PENDING EVALUATION</strong>
+            <p id="monitor-detection-detail">Waiting for injection-linked detector results.</p>
+          </div>
+          <div class="notice notice-error analysis-error" id="monitor-error" role="alert" hidden></div>
+          <div class="injection-monitor-summary" id="monitor-summary" aria-live="polite">
+            <div class="empty-state">Start a controlled injection to see its telemetry and detector results here.</div>
+          </div>
+          <div class="injection-monitor-telemetry" id="monitor-telemetry"></div>
+          <div class="section-heading compact-heading monitor-comparison-heading">
+            <div>
+              <p class="eyebrow">CURRENT INJECTION · INDEPENDENT DECISIONS</p>
+              <h3>Model Comparison</h3>
+            </div>
+          </div>
+          <div class="injection-monitor-models" id="monitor-models" aria-live="polite"></div>
+          <div class="injection-monitor-events">
+            <h3>Current injection detector events</h3>
+            <div id="monitor-events" aria-live="polite">
+              <div class="empty-state">No injection-scoped detector decisions yet.</div>
+            </div>
+          </div>
+          <div class="injection-monitor-historical">
+            <h3>Historical detections — separate from the current injection</h3>
+            <div id="monitor-historical">
+              <div class="empty-state">Historical events are shown in the anomaly event feed below.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="metric-grid" aria-label="Latest telemetry metrics">
+          <article class="metric-card metric-cpu">
+            <div class="metric-label"><span class="metric-icon">CPU</span><span>PROCESSOR LOAD</span></div>
+            <div class="metric-value"><span id="latest-cpu">—</span><small>%</small></div>
+            <div class="metric-foot"><span class="metric-marker"></span><span id="cpu-caption">No telemetry yet</span></div>
+          </article>
+          <article class="metric-card metric-ram">
+            <div class="metric-label"><span class="metric-icon">RAM</span><span>MEMORY UTILIZATION</span></div>
+            <div class="metric-value"><span id="latest-ram">—</span><small>%</small></div>
+            <div class="metric-foot"><span class="metric-marker"></span><span id="ram-caption">No telemetry yet</span></div>
+          </article>
+          <article class="metric-card metric-throughput">
+            <div class="metric-label"><span class="metric-icon">TPS</span><span>TRANSACTION THROUGHPUT</span></div>
+            <div class="metric-value"><span id="latest-throughput">—</span><small>tx/s</small></div>
+            <div class="metric-foot"><span class="metric-marker"></span><span id="throughput-caption">No telemetry yet</span></div>
+          </article>
+          <article class="metric-card metric-context">
+            <div class="metric-label"><span class="metric-icon">CTX</span><span>WORKLOAD CONTEXT</span></div>
+            <div class="context-value" id="latest-context">Awaiting data</div>
+            <div class="metric-foot"><span class="metric-marker"></span><span id="latest-timestamp">Timestamp unavailable</span></div>
+          </article>
+        </section>
+
+        <section class="section-block">
+          <div class="section-heading">
+            <div><p class="eyebrow">TELEMETRY STREAM</p><h2>Recent signal history</h2></div>
+            <span class="range-label">ROLLING <span id="sample-count">0</span> PERSISTED SAMPLES</span>
+          </div>
+          <div class="chart-grid">
+            <article class="panel chart-panel">
+              <div class="panel-heading">
+                <div><h3>CPU utilization</h3><p>Automatic 15-minute detector metric</p></div>
+                <span class="chart-unit">%</span>
+              </div>
+              <div class="chart-wrap"><canvas id="cpu-chart" aria-label="CPU utilization history chart"></canvas><div class="chart-empty" id="cpu-empty">No telemetry samples available.</div></div>
+              <div class="chart-axis"><span>OLDER</span><span>RECENT</span></div>
+            </article>
+            <article class="panel chart-panel">
+              <div class="panel-heading">
+                <div><h3>RAM utilization</h3><p>Independent 15-minute detector metric</p></div>
+                <span class="chart-unit">%</span>
+              </div>
+              <div class="chart-wrap"><canvas id="ram-chart" aria-label="RAM utilization history chart"></canvas><div class="chart-empty" id="ram-empty">No telemetry samples available.</div></div>
+              <div class="chart-axis"><span>OLDER</span><span>RECENT</span></div>
+            </article>
+            <article class="panel chart-panel chart-wide">
+              <div class="panel-heading">
+                <div><h3>Transaction throughput</h3><p>Independent 15-minute detector metric · transactions per second</p></div>
+                <span class="chart-unit">TX/S</span>
+              </div>
+              <div class="chart-wrap chart-wrap-wide"><canvas id="throughput-chart" aria-label="Transaction throughput history chart"></canvas><div class="chart-empty" id="throughput-empty">No telemetry samples available.</div></div>
+              <div class="chart-axis"><span>OLDER</span><span>RECENT</span></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section-block historical-section" aria-labelledby="historical-heading">
+          <div class="section-heading historical-heading">
+            <div>
+              <p class="eyebrow">HISTORICAL REFERENCE · NSE_SIM</p>
+              <h2 id="historical-heading">Historical mean utilization</h2>
+              <p class="historical-description">Window means are historical aggregates, not current readings. Reference data is synthetic and separate from the live telemetry stream.</p>
+            </div>
+            <label class="history-range-control">Historical window
+              <select id="history-days" name="history-days" aria-label="Historical time window">
+                <option value="7" selected>7 days</option>
+                <option value="15">15 days</option>
+                <option value="30">30 days</option>
+              </select>
+            </label>
+          </div>
+          <div class="history-coverage panel" role="status" aria-live="polite">
+            <strong id="history-period">Loading selected historical period…</strong>
+            <span id="history-coverage">Coverage will be reported from available timestamped records.</span>
+          </div>
+          <div class="notice notice-error history-error" id="history-error" role="alert" hidden></div>
+          <div class="historical-metrics" aria-label="Historical mean metrics">
+            <article class="metric-card metric-cpu historical-primary">
+              <div class="metric-label"><span class="metric-icon">CPU</span><span>HISTORICAL MEAN CPU</span></div>
+              <div class="metric-value"><span id="history-cpu">—</span><small>%</small></div>
+              <div class="metric-foot"><span class="metric-marker"></span><span>Arithmetic mean · selected window</span></div>
+            </article>
+            <article class="metric-card metric-ram">
+              <div class="metric-label"><span class="metric-icon">RAM</span><span>HISTORICAL MEAN RAM</span></div>
+              <div class="metric-value"><span id="history-ram">—</span><small>%</small></div>
+              <div class="metric-foot"><span class="metric-marker"></span><span>Context · selected window</span></div>
+            </article>
+            <article class="metric-card metric-throughput">
+              <div class="metric-label"><span class="metric-icon">TPS</span><span>HISTORICAL MEAN THROUGHPUT</span></div>
+              <div class="metric-value"><span id="history-throughput">—</span><small>tx/s</small></div>
+              <div class="metric-foot"><span class="metric-marker"></span><span>Context · selected window</span></div>
+            </article>
+          </div>
+          <article class="panel chart-panel historical-chart-panel">
+            <div class="panel-heading">
+              <div><h3>Daily mean CPU time-series</h3><p>Arithmetic mean of timestamped samples per Asia/Kolkata calendar day</p></div>
+              <span class="chart-unit">%</span>
+            </div>
+            <div class="chart-wrap chart-wrap-wide">
+              <canvas id="history-cpu-chart" aria-label="Historical daily mean CPU utilization chart"></canvas>
+              <div class="chart-empty" id="history-chart-empty">No historical samples in this period.</div>
+            </div>
+            <div class="chart-axis"><span id="history-axis-start">—</span><span id="history-axis-end">—</span></div>
+            <p class="history-method" id="history-method">Overall means are sample-weighted across all records in the half-open selected UTC interval.</p>
+          </article>
+        </section>
+
+        <section class="section-block analysis-section experimental-section" aria-labelledby="phase11-16-heading">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="eyebrow">OFFLINE SYNTHETIC EVALUATION — NOT LIVE ACCURACY</p>
+              <h2 id="phase11-16-heading">Offline labelled benchmark</h2>
+            </div>
+          </div>
+          <p class="experimental-message" id="phase11-16-evaluation-label">SIMULATED MARKET CLOCK · EXPERIMENTAL / DEMO ONLY · NOT PRODUCTION VALIDATION</p>
+          <div class="analysis-list" id="phase11-16-evaluation" aria-live="polite">
+            <div class="empty-state">Waiting for the labelled Phase 11.16 evaluation report.</div>
+          </div>
+          <div class="notice notice-error analysis-error" id="phase11-16-evaluation-error" role="alert" hidden></div>
+        </section>
+
+        <section class="section-block analysis-section" aria-labelledby="early-warning-heading">
+          <div class="section-heading analysis-heading">
+            <div>
+              <p class="eyebrow">SEPARATE SHORT-WINDOW SIGNAL</p>
+              <h2 id="early-warning-heading">Five-Minute Early Warnings</h2>
+              <p class="historical-description">Complete five-minute windows are compared with same-session historical windows. EARLY_WARNING is advisory and does not replace a confirmed 15-minute anomaly.</p>
+            </div>
+          </div>
+          <div class="notice notice-error analysis-error" id="early-warning-error" role="alert" hidden></div>
+          <div class="analysis-list" id="early-warning-list" aria-live="polite">
+            <div class="empty-state">Waiting for completed short-window analysis.</div>
+          </div>
+        </section>
+
+        <section class="section-block data-grid">
+          <article class="panel table-panel">
+            <div class="section-heading compact-heading">
+              <div><p class="eyebrow">PERSISTED SAMPLES · NEWEST AT BOTTOM</p><h2>Recent telemetry</h2></div>
+              <span class="range-label">ROLLING LATEST 60</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>TIME (IST)</th><th>CPU</th><th>RAM</th><th>THROUGHPUT</th><th>SESSION / INJECTION</th></tr></thead>
+                <tbody id="telemetry-rows"><tr><td class="empty-cell" colspan="5">Waiting for telemetry data…</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel events-panel">
+            <div class="section-heading compact-heading">
+              <div><p class="eyebrow">DIAGNOSTIC ONLY · NOT OFFICIAL BUCKET DECISIONS</p><h2>Per-second CPU diagnostic events</h2></div>
+              <span class="event-count" id="event-count">0 events</span>
+            </div>
+            <div class="event-list" id="event-list"><div class="empty-state">No persisted anomaly events.</div></div>
+          </article>
+        </section>
+      </main>
+      <footer><span>ARIVITI NSE_SIM</span><span>All displayed values are synthetic demonstration data, not live exchange telemetry.</span></footer>
+    </div>
+  </body>
+</html>
