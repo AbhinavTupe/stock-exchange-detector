@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import os
 import sqlite3
@@ -18,6 +18,7 @@ INJECTION_ID = "phase11-21-cpu-injection"
 SAMPLE_TIME = "2026-11-06T03:50:00+00:00"
 BUCKET_START = "2026-11-06T03:45:00+00:00"
 BUCKET_END = "2026-11-06T04:00:00+00:00"
+PROCESSING_TIME = "2026-12-01T04:05:00+00:00"
 
 
 def _insert_injection(database_path, *, timestamp: str = SAMPLE_TIME) -> None:
@@ -75,13 +76,22 @@ def _insert_injection(database_path, *, timestamp: str = SAMPLE_TIME) -> None:
             )
 
 
-def _insert_phase18_decision(database_path, injection_id: str, status: str) -> None:
+def _insert_phase18_decision(
+    database_path,
+    injection_id: str,
+    status: str,
+    *,
+    evaluation_time: str | None = None,
+) -> None:
     sidecar = initialize_live_store(database_path)
-    evaluation_time = (
-        "2026-11-06T03:50:15+00:00"
-        if injection_id == INJECTION_ID
-        else "2026-11-06T03:50:30+00:00"
-    )
+    if evaluation_time is None:
+        evaluation_time = (
+            "2026-11-06T03:50:15+00:00"
+            if injection_id == INJECTION_ID
+            else "2026-11-06T03:50:45+00:00"
+        )
+    window_end = datetime.fromisoformat(evaluation_time)
+    window_start = (window_end - timedelta(seconds=59)).isoformat()
     with sqlite3.connect(sidecar) as connection:
         connection.execute(
             """
@@ -93,12 +103,18 @@ def _insert_phase18_decision(database_path, injection_id: str, status: str) -> N
                 explanation
             ) VALUES (
                 ?, 'cpu',
-                '2026-11-06T03:49:16+00:00', '2026-11-06T03:50:15+00:00',
+                ?, ?,
                 'opening', '09:15', 60, 'BASELINE_READY', ?, 'HIGH', 'NONE',
                 0.1, 4.0, NULL, ?, '2026-11-06T03:50:00+00:00', 'test fixture'
             )
             """,
-            (evaluation_time, status, injection_id),
+            (
+                evaluation_time,
+                window_start,
+                evaluation_time,
+                status,
+                injection_id,
+            ),
         )
 
 
@@ -148,10 +164,10 @@ def _insert_shadow_decisions(database_path, bucket_start: str) -> None:
                 """
                 INSERT INTO shadow_decisions VALUES (
                     ?, 'accelerated_simulation', ?, 'NORMAL', 0.1, 4.0,
-                    'BASELINE_READY', ?, NULL, 'NORMAL', -0.02, NULL, 'AGREE'
+                    'BASELINE_READY', ?, NULL, 'HIGH_ANOMALY', -0.02, NULL, 'DISAGREE'
                 )
                 """,
-                (bucket_start, metric, BUCKET_END),
+                (bucket_start, metric, PROCESSING_TIME),
             )
 
 
@@ -171,16 +187,33 @@ def test_monitor_filters_phase18_decisions_by_exact_injection_id(tmp_path, monke
     initialize_database(database_path)
     _insert_injection(database_path)
     _insert_phase18_decision(database_path, "older-injection-id", "HIGH_ANOMALY")
-    _insert_phase18_decision(database_path, INJECTION_ID, "NORMAL")
+    _insert_phase18_decision(
+        database_path,
+        INJECTION_ID,
+        "HIGH_ANOMALY",
+        evaluation_time="2026-11-06T03:50:15+00:00",
+    )
+    _insert_phase18_decision(
+        database_path,
+        INJECTION_ID,
+        "NORMAL",
+        evaluation_time="2026-11-06T03:50:30+00:00",
+    )
 
     monitor = _monitor(database_path, injection_id=INJECTION_ID)
 
     assert monitor["injection_id"] == INJECTION_ID
     assert monitor["observed_injected_sample_count"] == 1
     assert monitor["phase11_18"]["metrics"]["cpu"]["status"] == "NO_ANOMALY_DETECTED"
+    assert monitor["phase11_18"]["has_anomaly"] is True
+    assert monitor["phase11_18"]["latest_status_by_metric"]["cpu"]["status"] == "NORMAL"
     decisions = monitor["phase11_18"]["decisions"]
-    assert len(decisions) == 1
-    assert decisions[0]["injection_id"] == INJECTION_ID
+    assert len(decisions) == 2
+    assert all(decision["injection_id"] == INJECTION_ID for decision in decisions)
+    assert [decision["status"] for decision in decisions] == [
+        "HIGH_ANOMALY",
+        "NORMAL",
+    ]
     assert monitor["buckets"][0]["bucket_state"] == "WAITING_FOR_BUCKET"
     assert monitor["buckets"][0]["metrics"] == {}
     assert monitor["buckets"][0]["injected_sample_count"] == 1
@@ -208,6 +241,42 @@ def test_monitor_exposes_bucket_decisions_only_after_exact_bucket_processing(
     assert bucket["metrics"]["cpu"]["phase11_10"]["injection_id"] == INJECTION_ID
     assert bucket["metrics"]["cpu"]["isolation_forest"]["injection_id"] == INJECTION_ID
     assert bucket["metrics"]["cpu"]["phase11_10"]["window_start_utc"] == BUCKET_START
+    assert bucket["metrics"]["cpu"]["phase11_10"]["result_timestamp_utc"] == BUCKET_END
+    assert bucket["metrics"]["cpu"]["phase11_10"]["processing_timestamp_utc"] == PROCESSING_TIME
+    assert bucket["combined_detectors"]["isolation_forest"] == {
+        "model": "ISOLATION FOREST",
+        "scope": "COMBINED_CPU_RAM_TPS",
+        "status": "HIGH_ANOMALY",
+        "score": -0.02,
+        "result_timestamp_utc": BUCKET_END,
+        "processing_timestamp_utc": PROCESSING_TIME,
+        "window_start_utc": BUCKET_START,
+        "window_end_utc": BUCKET_END,
+        "injection_id": INJECTION_ID,
+    }
+
+
+def test_phase18_anomaly_summary_uses_all_exact_id_decisions(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("TELEMETRY_SIMULATION_SPEED", "60")
+    database_path = tmp_path / "long-phase18-history.db"
+    initialize_database(database_path)
+    _insert_injection(database_path)
+    first_evaluation = datetime.fromisoformat("2026-11-06T03:50:15+00:00")
+    for index in range(121):
+        _insert_phase18_decision(
+            database_path,
+            INJECTION_ID,
+            "HIGH_ANOMALY" if index == 0 else "NORMAL",
+            evaluation_time=(
+                first_evaluation + timedelta(seconds=index * 15)
+            ).isoformat(),
+        )
+
+    monitor = _monitor(database_path, injection_id=INJECTION_ID)
+
+    assert monitor["phase11_18"]["has_anomaly"] is True
+    assert monitor["phase11_18"]["latest_status_by_metric"]["cpu"]["status"] == "NORMAL"
+    assert len(monitor["phase11_18"]["decisions"]) == 120
 
 
 def test_monitor_reports_missing_bucket_detector_results_without_normal_fallback(

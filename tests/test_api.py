@@ -1,9 +1,11 @@
 import json
 import sqlite3
+from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 
 from telemetry.api import create_app
+from telemetry.phase11_18_live import live_database_path
 from telemetry.storage import initialize_database
 
 
@@ -285,5 +287,331 @@ def test_dashboard_and_local_assets_are_served_by_api(tmp_path) -> None:
     assert "model_agreement" not in script.text
     assert "injection_id" in script.text
     assert "/api/history?days=" in script.text
+    assert "/api/experimental/live/anomaly-graphs?range_hours=" in script.text
+    assert "ground truth" in page.text
     assert stylesheet.status_code == 200
     assert "metric-grid" in stylesheet.text
+
+
+def _insert_phase11_18_decision(
+    database_path,
+    timestamp: str,
+    metric: str,
+    status: str,
+    readiness: str = "BASELINE_READY",
+) -> None:
+    sidecar_path = live_database_path(database_path)
+    with sqlite3.connect(sidecar_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS phase11_18_live_decisions (
+                evaluation_timestamp_utc TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                status TEXT NOT NULL,
+                readiness_state TEXT NOT NULL,
+                PRIMARY KEY (evaluation_timestamp_utc, metric)
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO phase11_18_live_decisions
+                (evaluation_timestamp_utc, metric, status, readiness_state)
+            VALUES (?, ?, ?, ?)
+            """,
+            (timestamp, metric, status, readiness),
+        )
+
+
+def test_phase11_18_graphs_aggregate_every_evaluation_by_metric_and_minute(
+    tmp_path,
+) -> None:
+    database_path = tmp_path / "phase11-18-graphs.db"
+    initialize_database(database_path)
+    for timestamp, metric, status, readiness in (
+        ("2026-11-06T11:59:15+00:00", "cpu", "HIGH_ANOMALY", "BASELINE_READY"),
+        ("2026-11-06T11:59:30+00:00", "cpu", "HIGH_ANOMALY", "BASELINE_READY"),
+        ("2026-11-06T11:59:45+00:00", "cpu", "LOW_ANOMALY", "BASELINE_READY"),
+        ("2026-11-06T11:58:30+00:00", "cpu", "INSUFFICIENT_DATA", "INSUFFICIENT_DATA"),
+        ("2026-11-06T12:00:00+00:00", "ram", "LOW_ANOMALY", "BASELINE_READY"),
+        ("2026-11-06T12:00:15+00:00", "cpu", "INSUFFICIENT_DATA", "INSUFFICIENT_DATA"),
+        ("2026-11-06T12:00:45+00:00", "cpu", "NORMAL", "BASELINE_READY"),
+        ("2026-11-06T12:00:30+00:00", "tps", "NORMAL", "BASELINE_READY"),
+    ):
+        _insert_phase11_18_decision(
+            database_path, timestamp, metric, status, readiness
+        )
+    _insert_sample(
+        database_path,
+        "2026-11-06T11:59:00+00:00",
+    )
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            UPDATE telemetry_samples
+            SET workload_context_json = ?
+            WHERE timestamp_utc = ?
+            """,
+            (
+                json.dumps(
+                    {
+                        "anomaly_injected": True,
+                        "demo_injection_id": "multi-metric-demo",
+                        "demo_injection_metrics": json.dumps(
+                            {
+                                "cpu": {"direction": "HIGH", "target_value": 95},
+                                "ram": {"direction": "LOW", "target_value": 5},
+                            }
+                        ),
+                    }
+                ),
+                "2026-11-06T11:59:00+00:00",
+            ),
+        )
+        connection.execute(
+            """
+            INSERT INTO metric_demo_injections (
+                injection_id, status, requested_at_utc, duration_seconds,
+                metric_targets_json, first_sample_utc
+            ) VALUES (?, 'completed', ?, 30, ?, ?)
+            """,
+            (
+                "multi-metric-demo",
+                "2026-11-06T11:58:50+00:00",
+                json.dumps(
+                    {
+                        "cpu": {"direction": "HIGH", "target_value": 95},
+                        "ram": {"direction": "LOW", "target_value": 5},
+                    }
+                ),
+                "2026-11-06T11:59:00+00:00",
+            ),
+        )
+
+    with _client(database_path) as client:
+        response = client.get(
+            "/api/experimental/live/anomaly-graphs",
+            params={"range_hours": 1},
+        )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["timezone"] == "Asia/Kolkata"
+    assert len(result["metrics"]["cpu"]) == 60
+    by_minute = {
+        metric: {point["timestamp_utc"]: point for point in points}
+        for metric, points in result["metrics"].items()
+    }
+    cpu = by_minute["cpu"]["2026-11-06T11:59:00+00:00"]
+    assert cpu["evaluations"] == 3
+    assert cpu["high_count"] == 2
+    assert cpu["low_count"] == 1
+    assert cpu["state"] == "EVALUATED"
+    cpu_insufficient_only = by_minute["cpu"]["2026-11-06T11:58:00+00:00"]
+    assert cpu_insufficient_only["state"] == "INSUFFICIENT_DATA"
+    cpu_insufficient = by_minute["cpu"]["2026-11-06T12:00:00+00:00"]
+    assert cpu_insufficient["state"] == "MIXED"
+    assert cpu_insufficient["insufficient_evaluations"] == 1
+    assert cpu_insufficient["ready_evaluations"] == 1
+    ram = by_minute["ram"]["2026-11-06T12:00:00+00:00"]
+    assert ram["low_count"] == 1
+    assert ram["evaluations"] == 1
+    tps = by_minute["tps"]["2026-11-06T12:00:00+00:00"]
+    assert tps["state"] == "EVALUATED"
+    assert tps["high_count"] == tps["low_count"] == 0
+    assert {
+        (marker["metric"], marker["timestamp_utc"], marker["status"])
+        for marker in result["markers"]["detections"]
+    } == {
+        ("cpu", "2026-11-06T11:59:15+00:00", "HIGH_ANOMALY"),
+        ("cpu", "2026-11-06T11:59:30+00:00", "HIGH_ANOMALY"),
+        ("cpu", "2026-11-06T11:59:45+00:00", "LOW_ANOMALY"),
+        ("ram", "2026-11-06T12:00:00+00:00", "LOW_ANOMALY"),
+    }
+    assert result["markers"]["ground_truth"] == [
+        {
+            "timestamp_utc": "2026-11-06T11:59:00+00:00",
+            "metric": "cpu",
+            "label": "ground truth",
+        },
+        {
+            "timestamp_utc": "2026-11-06T11:59:00+00:00",
+            "metric": "ram",
+            "label": "ground truth",
+        },
+    ]
+
+
+def test_phase11_18_graphs_do_not_move_mid_range_injection_onset(tmp_path) -> None:
+    database_path = tmp_path / "phase11-18-mid-injection-range.db"
+    initialize_database(database_path)
+    _insert_phase11_18_decision(
+        database_path,
+        "2026-11-06T12:00:30+00:00",
+        "cpu",
+        "NORMAL",
+    )
+    _insert_sample(database_path, "2026-11-06T11:01:10+00:00")
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            """
+            UPDATE telemetry_samples
+            SET workload_context_json = ?
+            WHERE timestamp_utc = ?
+            """,
+            (
+                json.dumps(
+                    {
+                        "anomaly_injected": True,
+                        "demo_injection_id": "mid-range-injection",
+                    }
+                ),
+                "2026-11-06T11:01:10+00:00",
+            ),
+        )
+        connection.execute(
+            """
+            INSERT INTO metric_demo_injections (
+                injection_id, status, requested_at_utc, duration_seconds,
+                metric_targets_json, first_sample_utc, last_sample_utc
+            ) VALUES (?, 'completed', ?, 30, ?, ?, ?)
+            """,
+            (
+                "mid-range-injection",
+                "2026-11-06T11:00:45+00:00",
+                json.dumps({"cpu": {"direction": "HIGH", "target_value": 95}}),
+                "2026-11-06T11:00:50+00:00",
+                "2026-11-06T11:01:20+00:00",
+            ),
+        )
+
+    with _client(database_path) as client:
+        response = client.get(
+            "/api/experimental/live/anomaly-graphs",
+            params={"range_hours": 1},
+        )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["range_start_utc"] == "2026-11-06T11:01:00+00:00"
+    assert result["markers"]["ground_truth"] == []
+
+
+def test_phase11_18_graphs_report_empty_and_validate_range(tmp_path) -> None:
+    database_path = tmp_path / "phase11-18-empty.db"
+    initialize_database(database_path)
+
+    with _client(database_path) as client:
+        response = client.get(
+            "/api/experimental/live/anomaly-graphs",
+            params={"range_hours": 1},
+        )
+        invalid_range = client.get(
+            "/api/experimental/live/anomaly-graphs",
+            params={"range_hours": 169},
+        )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert all(
+        point["state"] == "NO_EVALUATIONS"
+        for points in result["metrics"].values()
+        for point in points
+    )
+    assert result["markers"] == {"detections": [], "ground_truth": []}
+    assert invalid_range.status_code == 422
+
+
+def test_phase11_18_graphs_support_older_sidecar_columns(tmp_path) -> None:
+    database_path = tmp_path / "phase11-18-legacy.db"
+    initialize_database(database_path)
+    with sqlite3.connect(live_database_path(database_path)) as connection:
+        connection.execute(
+            """
+            CREATE TABLE phase11_18_live_decisions (
+                evaluation_timestamp_utc TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                status TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO phase11_18_live_decisions VALUES (?, ?, ?)",
+            ("2026-11-06T12:00:30", "cpu", "HIGH_ANOMALY"),
+        )
+
+    with _client(database_path) as client:
+        response = client.get(
+            "/api/experimental/live/anomaly-graphs",
+            params={"range_hours": 1},
+        )
+
+    assert response.status_code == 200
+    cpu = next(
+        point
+        for point in response.json()["metrics"]["cpu"]
+        if point["timestamp_utc"] == "2026-11-06T12:00:00+00:00"
+    )
+    assert cpu["high_count"] == 1
+    assert cpu["ready_evaluations"] == 1
+    assert cpu["state"] == "EVALUATED"
+
+
+def test_phase11_18_graphs_aggregate_beyond_latest_five_hundred_rows(
+    tmp_path,
+) -> None:
+    database_path = tmp_path / "phase11-18-full-range.db"
+    initialize_database(database_path)
+    latest = datetime.fromisoformat("2026-11-06T12:00:00+00:00")
+    sidecar_path = live_database_path(database_path)
+    with sqlite3.connect(sidecar_path) as connection:
+        connection.execute(
+            """
+            CREATE TABLE phase11_18_live_decisions (
+                evaluation_timestamp_utc TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                status TEXT NOT NULL,
+                readiness_state TEXT NOT NULL,
+                PRIMARY KEY (evaluation_timestamp_utc, metric)
+            )
+            """
+        )
+        decisions = []
+        for index in range(180):
+            timestamp = (
+                latest - timedelta(seconds=(179 - index) * 15)
+            ).isoformat()
+            decisions.extend(
+                (
+                    timestamp,
+                    metric,
+                    status,
+                    "BASELINE_READY",
+                )
+                for metric, status in (
+                    ("cpu", "HIGH_ANOMALY"),
+                    ("ram", "LOW_ANOMALY"),
+                    ("tps", "NORMAL"),
+                )
+            )
+        connection.executemany(
+            """
+            INSERT INTO phase11_18_live_decisions
+                (evaluation_timestamp_utc, metric, status, readiness_state)
+            VALUES (?, ?, ?, ?)
+            """,
+            decisions,
+        )
+
+    with _client(database_path) as client:
+        response = client.get(
+            "/api/experimental/live/anomaly-graphs",
+            params={"range_hours": 1},
+        )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert sum(point["high_count"] for point in result["metrics"]["cpu"]) == 180
+    assert sum(point["low_count"] for point in result["metrics"]["ram"]) == 180
+    assert sum(point["evaluations"] for point in result["metrics"]["tps"]) == 180
+    assert len(result["markers"]["detections"]) == 360

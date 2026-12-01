@@ -138,6 +138,7 @@ def _bucket_results(
                     int((end - datetime.fromisoformat(latest_sample["timestamp_utc"])).total_seconds()),
                 ) if latest_sample is not None else int((end - now).total_seconds()),
                 "metrics": {},
+                "combined_detectors": {},
                 "injection_id": injection_id,
                 "data_origin": sample["workload_context"].get("data_origin"),
             },
@@ -238,6 +239,9 @@ def _bucket_results(
                         "threshold": decision["threshold"],
                         "readiness_state": decision["readiness_state"],
                         "detection_timestamp_utc": decision["detection_timestamp_utc"],
+                        "processing_timestamp_utc": decision["detection_timestamp_utc"],
+                        "result_timestamp_utc": bucket["bucket_end_utc"],
+                        "result_granularity": "bucket-level",
                         "window_start_utc": bucket["bucket_start_utc"],
                         "window_end_utc": bucket["bucket_end_utc"],
                         "injection_id": injection_id,
@@ -250,6 +254,9 @@ def _bucket_results(
                         "threshold": None,
                         "readiness_state": decision["readiness_state"],
                         "detection_timestamp_utc": decision["detection_timestamp_utc"],
+                        "processing_timestamp_utc": decision["detection_timestamp_utc"],
+                        "result_timestamp_utc": bucket["bucket_end_utc"],
+                        "result_granularity": "bucket-level",
                         "window_start_utc": bucket["bucket_start_utc"],
                         "window_end_utc": bucket["bucket_end_utc"],
                         "injection_id": injection_id,
@@ -257,6 +264,22 @@ def _bucket_results(
                     },
                     "agreement": decision["model_agreement"],
                 }
+                bucket["combined_detectors"].setdefault(
+                    "isolation_forest",
+                    {
+                        "model": "ISOLATION FOREST",
+                        "scope": "COMBINED_CPU_RAM_TPS",
+                        "status": decision["isolation_forest_status"],
+                        "score": decision["isolation_forest_score"],
+                        "result_timestamp_utc": bucket["bucket_end_utc"],
+                        "processing_timestamp_utc": decision[
+                            "detection_timestamp_utc"
+                        ],
+                        "window_start_utc": bucket["bucket_start_utc"],
+                        "window_end_utc": bucket["bucket_end_utc"],
+                        "injection_id": injection_id,
+                    },
+                )
             if all(metric in bucket["metrics"] for metric in METRICS):
                 bucket["bucket_state"] = "EVALUATED"
             else:
@@ -501,6 +524,22 @@ def build_injection_monitor(
                 else "WAITING_FOR_EVALUATION"
             ),
             "metrics": phase18_status,
+            "has_anomaly": any(
+                decision["status"] in ("HIGH_ANOMALY", "LOW_ANOMALY")
+                for decision in phase18_decisions
+            ),
+            "latest_status_by_metric": {
+                metric: {
+                    "status": decision["status"],
+                    "readiness_state": decision["readiness_state"],
+                    "evaluation_timestamp_utc": decision[
+                        "evaluation_timestamp_utc"
+                    ],
+                }
+                if decision is not None
+                else None
+                for metric, decision in latest_by_metric.items()
+            },
             "decisions": phase18_decisions[-120:],
         },
         "buckets": buckets,
