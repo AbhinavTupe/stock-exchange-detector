@@ -140,6 +140,16 @@ def test_dataset_serialization_is_reproducible_with_phase45_seed() -> None:
 
 def test_new_report_has_no_injected_dataset_labels_when_built() -> None:
     root = Path(__file__).resolve().parents[1]
+    required_manifests = [
+        root / "data" / f"reference_v{version}" / "manifest.json"
+        for version in range(1, 6)
+    ]
+    missing = [path for path in required_manifests if not path.is_file()]
+    if missing:
+        pytest.skip(
+            "Required ignored artifact(s) are absent: "
+            + ", ".join(str(path) for path in missing)
+        )
     prior_seeds = {
         int(
             json.loads(
@@ -177,11 +187,20 @@ def test_phase43_v2_artifacts_and_database_hashes_remain_unchanged() -> None:
             "58ce5f6fc492d51df5ca301c7da959071c83746d1cb3d828a7bd7c8efbcbfd51",
     }
 
+    required_paths = [root / path for path in expected_hashes]
+    live_database = root / "data" / "telemetry.db"
+    required_paths.append(live_database)
+    missing = [path for path in required_paths if not path.is_file()]
+    if missing:
+        pytest.skip(
+            "Required ignored artifact(s) are absent: "
+            + ", ".join(str(path) for path in missing)
+        )
+
     for relative_path, expected in expected_hashes.items():
         actual = hashlib.sha256((root / relative_path).read_bytes()).hexdigest()
         assert actual == expected, relative_path
 
-    live_database = root / "data" / "telemetry.db"
     initial_hash = hashlib.sha256(live_database.read_bytes()).digest()
     uri = f"{live_database.resolve().as_uri()}?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as connection, connection:

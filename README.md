@@ -11,6 +11,133 @@ simulated using Asia/Kolkata local time.
 are not real NSE or exchange telemetry.** The worker does not depend on a
 frontend, browser refresh, or Streamlit.
 
+## Current detector scope: Phase 11.18 experimental demo
+
+Phase 11.18 is an experimental demonstration, not production monitoring or a
+claim of real-world detection accuracy. Its live adapter runs only with
+60x accelerated simulation, one simulated sample per second, and
+`PHASE11_15_BASELINE_DATABASE` configured. It scores CPU, RAM, and TPS with
+60-second rolling windows every 15 seconds. A decision requires a score of at
+least 4.0 and at least 10 consecutive one-second samples at 2.5 or more robust
+deviations in the same direction. References use the latest seven clean
+same-session, same-15-minute-slot historical buckets before the configured
+cutoff; medians and MAD-derived robust scales are used.
+
+For the Phase 11.17 evaluation, keep the cutoff at `2026-11-06`: the baseline
+query selects `trading_date < cutoff`, and the evaluation window runs
+2026-11-06 through 2026-12-23. A `2026-12-01` cutoff can therefore admit
+2026-11-06 through 2026-11-30 references from inside that window. The
+`2026-12-01` rebuilt-database check was a loader smoke test only, not
+leakage-free evaluation evidence. As documented in the
+[project summary](PROJECT_SUMMARY.md), verify selected reference dates against
+the evaluation window before using any rebuilt baseline for evaluation.
+
+For a local demo, set these values in each worker/API PowerShell terminal and
+start the worker and API as described below:
+
+```powershell
+$env:TELEMETRY_SIMULATION_SPEED = "60"
+$env:PHASE11_15_BASELINE_DATABASE = (Resolve-Path 'data\phase11_15_history.sqlite3').Path
+```
+
+Phase 11.18 decisions are persisted in a separate SQLite sidecar next to the
+selected telemetry database. The `anomaly_events` table groups the CPU
+per-second diagnostic detector's events; it is not the Phase 11.18 decision
+store. Phase 11.10 and Isolation Forest are separate completed-15-minute
+bucket detectors, so their decision windows are unequal to Phase 11.18's.
+Phase 11.18 severity is `UNRATED`.
+
+The recorded Phase 11.18 synthetic holdout is marked **INCOMPLETE** because its
+15-minute bucket-by-metric recall (1.000) tied Phase 11.10 rather than
+demonstrating the required improvement. On 216 bucket-by-metric decisions,
+precision/recall/F1 were 1.0000/1.0000/1.0000 for Phase 11.18, 0.9767/1.0000/
+0.9882 for Phase 11.10, and 0.3958/0.4524/0.4222 for Isolation Forest. A
+separate 12,312 rolling-minute-window-by-metric evaluation reported
+0.9486/1.0000/0.9736 for Phase 11.18. These are offline synthetic metrics
+with different decision units, not comparable evidence of real-world
+accuracy. See [the Phase 11.18 evaluation](reports/phase11_18_final_evaluation.md)
+for methodology and limitations.
+
+### Phase 11.18 time-aware comparison (experimental, off by default)
+
+The versioned [Phase 11.18 config](telemetry/phase11_18_config_v1.json)
+freezes the existing one-second sampling, 900-second bucket, 60-second window,
+15-second cadence, 3.5 evaluation / 4.0 live score thresholds, 2.5
+per-sample threshold, 10-second persistence, seven-reference count, CPU/RAM
+scale floors of 1.0, TPS floor of 150.0, clean-reference filters, and
+`2026-11-06` baseline cutoff. The evaluation/live cutoff override remains
+available. Config loading rejects schema and value errors.
+
+Two live switches are independent and default to `false`:
+
+```powershell
+$env:PHASE11_18_WEEKDAY_MATCHING = "true"
+$env:PHASE11_18_WORKLOAD_ADJUSTMENT = "true"
+```
+
+Set either variable to `"false"` to use only the other mode. Weekday matching
+uses the seven latest clean references for the same session, 15-minute slot,
+and weekday, strictly before the evaluated local date and cutoff. If fewer
+than seven exist it explicitly falls back to clean same-session/slot history,
+also strictly past-only; fewer than seven after fallback yields
+`INSUFFICIENT_DATA`. Workload adjustment uses only contiguous, finite samples
+from the previous 300 seconds in the same slot. It excludes invalid samples
+and per-sample residuals above 2.5 robust deviations, requires 80% clean
+history, has a half-scale cap and development-selected gain of 0.25, and
+freezes when recent history is suspect; it does not change the score
+threshold. It uses observed metric residuals as a workload proxy (not a
+forecast). Injection labels are not used to score decisions; evaluation labels
+are used only for evaluation and reference-history hygiene. A separate
+sidecar migration adds mode,
+effective config version, selected reference dates, fallback, expected values,
+and explanation without altering existing decision rows.
+
+The expanded synthetic evaluator uses 70 past-only weekday reference days
+(January 6-April 11, 2025), 10 chronological development weekdays (April
+14-25, 2025), and a separately generated later test split. Each date contains
+opening (09:15, 09:30), active trading (10:00, 12:00), and closing (14:30,
+14:45) session/slot buckets. The deterministic daily load factor is
+`1 + 0.11*sin(1.71*i) + 0.07*cos(0.43*i) + 0.018*(weekday_index-2)`; values
+also vary within a 15-minute bucket. A normal workload transition at second
+300 adds 0.5 CPU points, 0.4 RAM points, and 80 TPS. Scenarios cover CPU/RAM/TPS
+HIGH and LOW, short spikes, sustained shifts, slow drift, normal peaks,
+legitimate workload transitions, and gaps. Four contaminated reference
+buckets are excluded. These are explicit synthetic assumptions, not real
+market data.
+
+The development-only gain candidates are 0.25, 0.5, and 1.0, selected by
+combined F1, then fewer false-positive windows, then smaller gain. The
+development split contains all three sessions, all six session/slot pairs,
+two dates for each weekday, and repeated instances of every scenario. The
+score threshold remains 4.0. The simulator's injection labels are used only
+for evaluation truth and contaminated-reference hygiene; they are not passed
+to the detector or workload adjustment.
+
+Evaluation units are one metric-by-60-second-window decision at a 15-second
+stride; a window is positive with at least 5 seconds of injection overlap.
+Alert episodes group fired decisions per metric and bucket while successive
+window starts are at most 60 seconds apart. False alarms/hour is false alert
+episodes divided by valid, scorable one-second metric observations / 3600.
+Detection delay is the first positive-overlap fired decision's end time minus
+the injected event start. `INSUFFICIENT_DATA` decisions are counted separately
+and excluded from TP/FP/FN. Both adaptive live switches remain off unless
+independent, representative data demonstrates a repeatable benefit.
+
+To reproduce the development-only tuning/trace, run
+`tune_development()` from `telemetry.phase11_18_adaptive_evaluation`. A
+holdout should be generated only after freezing the code, config, gain, and
+evaluation rules. `generate_later_test_set()` rejects dates overlapping the
+development split, and `evaluate_frozen_test()` evaluates current,
+weekday-only, workload-only, and combined modes on the identical samples;
+the CSV writer refuses to overwrite an existing output. Keep new results in a
+new file under `reports\` and do not replace any frozen report or database.
+
+The application currently persists telemetry and decisions in SQLite.
+PostgreSQL integration/cutover and application-level forecasting remain
+pending. The Phase 11.21 validation report identified a pre-existing typo in
+the selected-configuration SHA-256 printed in the Phase 11.19 and 11.20
+reports; those frozen reports are intentionally left unchanged.
+
 ## Windows PowerShell setup
 
 Run these commands from the project directory:

@@ -180,6 +180,10 @@ def test_reference_v5_is_clean_hashed_and_cutoff_is_applied() -> None:
     dataset_path = next(
         path for path in DEFAULT_DATASETS if path.parent.name == "reference_v5"
     )
+    if not dataset_path.is_file():
+        pytest.skip(
+            f"Required ignored artifact is absent: {dataset_path.resolve()}"
+        )
     records, metadata = load_records(dataset_path)
 
     assert metadata["source_labels"] == ["NSE_SIM"]

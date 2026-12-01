@@ -1,0 +1,38 @@
+{
+  "version": "phase11.18-baseline-v1",
+  "adaptive_version": "phase11.18-adaptive-v1",
+  "sampling_interval_seconds": 1,
+  "bucket_seconds": 900,
+  "window_seconds": 60,
+  "cadence_seconds": 15,
+  "evaluation_score_threshold": 3.5,
+  "live_score_threshold": 4.0,
+  "per_sample_threshold": 2.5,
+  "persistence_seconds": 10,
+  "reference_count": 7,
+  "scale_floors": {
+    "cpu": 1.0,
+    "ram": 1.0,
+    "tps": 150.0
+  },
+  "baseline_cutoff_date": "2026-11-06",
+  "reference_filters": {
+    "data_origin": "historical_synthetic",
+    "is_complete": 1,
+    "is_contaminated": 0,
+    "is_trading_day": 1,
+    "confirmed_anomalous": 0,
+    "structural_invalid_count": 0,
+    "duplicate_second_count": 0,
+    "injected_sample_count": 0,
+    "unique_second_count": 900,
+    "coverage_pct": 100
+  },
+  "weekday_matching_enabled": false,
+  "workload_adjustment_enabled": false,
+  "workload_history_seconds": 300,
+  "workload_adjustment_max_scale": 0.5,
+  "workload_adjustment_gain": 0.25,
+  "workload_minimum_clean_fraction": 0.8,
+  "workload_suspect_scale": 1.0
+}

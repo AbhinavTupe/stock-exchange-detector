@@ -1,0 +1,936 @@
+{
+  "aggregate_positive_event_cohorts": {
+    "at_least_15_minutes": {
+      "event_count": 3000,
+      "false_negative": 746,
+      "true_positive": 2254
+    },
+    "sub_15_minutes": {
+      "event_count": 750,
+      "false_negative": 375,
+      "true_positive": 375
+    }
+  },
+  "cases": [
+    {
+      "all_negative_reference_count": 1125,
+      "by_duration": {
+        "at_least_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1500,
+            "f1": 0.805732,
+            "false_negative": 122,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.674667,
+            "true_negative": 1125,
+            "true_positive": 253
+          },
+          "event_cohort_confusion": {
+            "false_negative": 122,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 253
+          },
+          "event_count": 375,
+          "event_duration_seconds_counts": {
+            "900": 375
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "spans_multiple_completed_buckets": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "sub_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1375,
+            "f1": 0.666667,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "true_negative": 1125,
+            "true_positive": 125
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 125
+          },
+          "event_count": 250,
+          "event_duration_seconds_counts": {
+            "30": 125,
+            "600": 125
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        }
+      },
+      "current_phase11_1_direction_result": {
+        "f1": 0.753739,
+        "false_negative": 247,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "mean_detection_delay_seconds": 900.0,
+        "precision": 1.0,
+        "recall": 0.6048,
+        "true_negative": 1125,
+        "true_positive": 378
+      },
+      "direction": "HIGH",
+      "holdout_positive_event_count": 625,
+      "metric": "cpu",
+      "scale_floor": 1.0,
+      "threshold": 6.0
+    },
+    {
+      "all_negative_reference_count": 1125,
+      "by_duration": {
+        "at_least_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1750,
+            "f1": 0.889876,
+            "false_negative": 124,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.8016,
+            "true_negative": 1125,
+            "true_positive": 501
+          },
+          "event_cohort_confusion": {
+            "false_negative": 124,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 501
+          },
+          "event_count": 625,
+          "event_duration_seconds_counts": {
+            "900": 625
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "spans_multiple_completed_buckets": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "sub_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        }
+      },
+      "current_phase11_1_direction_result": {
+        "f1": 0.889876,
+        "false_negative": 124,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "mean_detection_delay_seconds": 900.0,
+        "precision": 1.0,
+        "recall": 0.8016,
+        "true_negative": 1125,
+        "true_positive": 501
+      },
+      "direction": "LOW",
+      "holdout_positive_event_count": 625,
+      "metric": "cpu",
+      "scale_floor": 1.0,
+      "threshold": 6.0
+    },
+    {
+      "all_negative_reference_count": 1000,
+      "by_duration": {
+        "at_least_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1000,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1500,
+            "f1": 0.857143,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "true_negative": 1000,
+            "true_positive": 375
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 375
+          },
+          "event_count": 500,
+          "event_duration_seconds_counts": {
+            "900": 500
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "spans_multiple_completed_buckets": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1000,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "sub_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1000,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1250,
+            "f1": 0.666667,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "true_negative": 1000,
+            "true_positive": 125
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 125
+          },
+          "event_count": 250,
+          "event_duration_seconds_counts": {
+            "30": 125,
+            "600": 125
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        }
+      },
+      "current_phase11_1_direction_result": {
+        "f1": 0.8,
+        "false_negative": 250,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "mean_detection_delay_seconds": 900.0,
+        "precision": 1.0,
+        "recall": 0.666667,
+        "true_negative": 1000,
+        "true_positive": 500
+      },
+      "direction": "HIGH",
+      "holdout_positive_event_count": 750,
+      "metric": "ram",
+      "scale_floor": 1.0,
+      "threshold": 6.0
+    },
+    {
+      "all_negative_reference_count": 1250,
+      "by_duration": {
+        "at_least_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1250,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1750,
+            "f1": 0.857143,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "true_negative": 1250,
+            "true_positive": 375
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 375
+          },
+          "event_count": 500,
+          "event_duration_seconds_counts": {
+            "900": 500
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "spans_multiple_completed_buckets": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1250,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "sub_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1250,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        }
+      },
+      "current_phase11_1_direction_result": {
+        "f1": 0.857143,
+        "false_negative": 125,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "mean_detection_delay_seconds": 900.0,
+        "precision": 1.0,
+        "recall": 0.75,
+        "true_negative": 1250,
+        "true_positive": 375
+      },
+      "direction": "LOW",
+      "holdout_positive_event_count": 500,
+      "metric": "ram",
+      "scale_floor": 1.0,
+      "threshold": 6.0
+    },
+    {
+      "all_negative_reference_count": 1125,
+      "by_duration": {
+        "at_least_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1500,
+            "f1": 0.8,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.666667,
+            "true_negative": 1125,
+            "true_positive": 250
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 250
+          },
+          "event_count": 375,
+          "event_duration_seconds_counts": {
+            "900": 375
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "spans_multiple_completed_buckets": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "sub_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1375,
+            "f1": 0.666667,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "true_negative": 1125,
+            "true_positive": 125
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 125
+          },
+          "event_count": 250,
+          "event_duration_seconds_counts": {
+            "30": 125,
+            "600": 125
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        }
+      },
+      "current_phase11_1_direction_result": {
+        "f1": 0.75,
+        "false_negative": 250,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "mean_detection_delay_seconds": 900.0,
+        "precision": 1.0,
+        "recall": 0.6,
+        "true_negative": 1125,
+        "true_positive": 375
+      },
+      "direction": "HIGH",
+      "holdout_positive_event_count": 625,
+      "metric": "tps",
+      "scale_floor": 150.0,
+      "threshold": 5.0
+    },
+    {
+      "all_negative_reference_count": 1125,
+      "by_duration": {
+        "at_least_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": {
+            "denominator_note": "Positive cases are only events in this duration stratum. FP/TN come from all same-metric holdout rows not labeled for this direction; same-direction events in other duration strata are excluded.",
+            "evaluation_case_count": 1750,
+            "f1": 0.888889,
+            "false_negative": 125,
+            "false_positive": 0,
+            "false_positive_rate": 0.0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "true_negative": 1125,
+            "true_positive": 500
+          },
+          "event_cohort_confusion": {
+            "false_negative": 125,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": 500
+          },
+          "event_count": 625,
+          "event_duration_seconds_counts": {
+            "900": 625
+          },
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "spans_multiple_completed_buckets": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        },
+        "sub_15_minutes": {
+          "all_negative_reference_confusion": {
+            "false_negative": 0,
+            "false_positive": 0,
+            "true_negative": 1125,
+            "true_positive": 0
+          },
+          "duration_cohort_confusion_with_shared_negatives": null,
+          "event_cohort_confusion": {
+            "false_negative": null,
+            "false_positive": null,
+            "true_negative": null,
+            "true_positive": null
+          },
+          "event_count": 0,
+          "event_duration_seconds_counts": {},
+          "negative_reference_note": "FP/TN use all same-metric holdout rows not labeled for this direction and are repeated for each duration cohort; do not sum across cohorts.",
+          "precision_recall_f1_and_fpr_for_cohort": null,
+          "why_not_reported": "The negative reference rows are not duration-matched event controls; reporting cohort precision/FPR as if matched would be misleading."
+        }
+      },
+      "current_phase11_1_direction_result": {
+        "f1": 0.888889,
+        "false_negative": 125,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "mean_detection_delay_seconds": 900.0,
+        "precision": 1.0,
+        "recall": 0.8,
+        "true_negative": 1125,
+        "true_positive": 500
+      },
+      "direction": "LOW",
+      "holdout_positive_event_count": 625,
+      "metric": "tps",
+      "scale_floor": 150.0,
+      "threshold": 5.0
+    }
+  ],
+  "configuration_changed": false,
+  "duration_category_definitions": {
+    "at_least_15_minutes": "Labeled event duration >= 900s; scenarios in this generator are exactly 900s.",
+    "spans_multiple_completed_buckets": "No event start/end timestamps are stored, so actual bucket crossings cannot be derived. As a limited duration-only count, configured duration > 900s would span multiple buckets under a bucket-start onset assumption; no such holdout scenarios exist.",
+    "sub_15_minutes": "Labeled event duration < 900s; scenario onset is at the bucket start in this evaluator."
+  },
+  "evaluator_delay_audit": {
+    "code_locations": {
+      "telemetry/evaluation_bucket_scoring.py": "_metric_confusion and _metric_direction_confusion append TARGET_SECONDS for each true positive"
+    },
+    "decision_and_persistence_timestamps_recorded": false,
+    "event_onset_and_bucket_timestamps_recorded": false,
+    "phase11_1_reported_seconds": 900,
+    "status": "hard-coded bucket length, not timestamp-measured"
+  },
+  "event_to_decision_controlled_timestamp_test": {
+    "bucket_end_utc": "2026-11-04T04:00:00+00:00",
+    "bucket_start_utc": "2026-11-04T03:45:00+00:00",
+    "direction": "HIGH",
+    "historical_values": [
+      50.0,
+      50.0,
+      50.0,
+      50.0,
+      50.0,
+      50.0,
+      50.0
+    ],
+    "injected_value": 90.0,
+    "limitation": "This measures event-onset to logical bucket decision for a controlled sample sequence, not worker processing or database persistence latency.",
+    "method": "Constructed 900 timestamped one-second target values with anomaly active from each onset to bucket end; score completed bucket with the existing scorer; when detected, decision timestamp is the exact bucket-end timestamp.",
+    "metric": "cpu",
+    "normal_value": 50.0,
+    "onset_positions": [
+      {
+        "bucket_end_utc": "2026-11-04T04:00:00+00:00",
+        "bucket_start_utc": "2026-11-04T03:45:00+00:00",
+        "decision_status": "HIGH_ANOMALY",
+        "decision_timestamp_utc": "2026-11-04T04:00:00+00:00",
+        "event_duration_in_bucket_seconds": 900,
+        "event_start_offset_seconds": 0,
+        "event_start_utc": "2026-11-04T03:45:00+00:00",
+        "event_to_bucket_decision_elapsed_seconds": 900.0,
+        "high_score": 40.0,
+        "interpretation": "Controlled scorer timeline; decision is available at completed bucket end. Persistence is not timed in this synthetic timestamp test.",
+        "processing_delay_seconds": null,
+        "target_bucket_median": 90.0,
+        "threshold": 6.0
+      },
+      {
+        "bucket_end_utc": "2026-11-04T04:00:00+00:00",
+        "bucket_start_utc": "2026-11-04T03:45:00+00:00",
+        "decision_status": "HIGH_ANOMALY",
+        "decision_timestamp_utc": "2026-11-04T04:00:00+00:00",
+        "event_duration_in_bucket_seconds": 675,
+        "event_start_offset_seconds": 225,
+        "event_start_utc": "2026-11-04T03:48:45+00:00",
+        "event_to_bucket_decision_elapsed_seconds": 675.0,
+        "high_score": 40.0,
+        "interpretation": "Controlled scorer timeline; decision is available at completed bucket end. Persistence is not timed in this synthetic timestamp test.",
+        "processing_delay_seconds": null,
+        "target_bucket_median": 90.0,
+        "threshold": 6.0
+      },
+      {
+        "bucket_end_utc": "2026-11-04T04:00:00+00:00",
+        "bucket_start_utc": "2026-11-04T03:45:00+00:00",
+        "decision_status": "HIGH_ANOMALY",
+        "decision_timestamp_utc": "2026-11-04T04:00:00+00:00",
+        "event_duration_in_bucket_seconds": 450,
+        "event_start_offset_seconds": 450,
+        "event_start_utc": "2026-11-04T03:52:30+00:00",
+        "event_to_bucket_decision_elapsed_seconds": 450.0,
+        "high_score": 20.0,
+        "interpretation": "Controlled scorer timeline; decision is available at completed bucket end. Persistence is not timed in this synthetic timestamp test.",
+        "processing_delay_seconds": null,
+        "target_bucket_median": 70.0,
+        "threshold": 6.0
+      },
+      {
+        "bucket_end_utc": "2026-11-04T04:00:00+00:00",
+        "bucket_start_utc": "2026-11-04T03:45:00+00:00",
+        "decision_status": "NORMAL",
+        "decision_timestamp_utc": null,
+        "event_duration_in_bucket_seconds": 1,
+        "event_start_offset_seconds": 899,
+        "event_start_utc": "2026-11-04T03:59:59+00:00",
+        "event_to_bucket_decision_elapsed_seconds": null,
+        "high_score": 0.0,
+        "interpretation": "Controlled scorer timeline; decision is available at completed bucket end. Persistence is not timed in this synthetic timestamp test.",
+        "processing_delay_seconds": null,
+        "target_bucket_median": 50.0,
+        "threshold": 6.0
+      }
+    ]
+  },
+  "holdout_case_count_per_metric": 1750,
+  "isolated_worker_api_dashboard_verification": {
+    "api_base_url": "http://127.0.0.1:8766",
+    "data_origin": "accelerated_simulation",
+    "database_cleaned_after_evidence_capture": true,
+    "database_integrity": "ok",
+    "database_path": "C:\\Users\\abhin\\AppData\\Local\\Temp\\phase11_2_high\\high_anomaly_pipeline.db",
+    "health_http_status": 200,
+    "health_status": "ok",
+    "scenarios": [
+      {
+        "api_baseline_bucket_count": 7,
+        "api_baseline_median": 65.49,
+        "api_displayed_target_end_utc": "2026-11-04T04:00:00+00:00",
+        "api_http_status": 200,
+        "api_score": 27.78,
+        "api_status": "HIGH_ANOMALY",
+        "api_target_coverage_pct": 100.0,
+        "api_target_median": 93.27,
+        "api_threshold": 6.0,
+        "direction": "HIGH",
+        "metric": "cpu",
+        "persisted_decision": {
+          "baseline_median": 65.49,
+          "bucket_end_utc": "2026-11-04T04:00:00+00:00",
+          "bucket_start_utc": "2026-11-04T03:45:00+00:00",
+          "decided_at_utc": "2026-11-04T08:15:17.466993+00:00",
+          "metric": "cpu",
+          "score": 27.78,
+          "score_threshold": 6.0,
+          "selected_bucket_count": 7,
+          "status": "HIGH_ANOMALY",
+          "target_median": 93.27
+        },
+        "screenshot": "reports/phase11_2_cpu_high.png",
+        "slot_ist": "09:15",
+        "status_matches": true,
+        "target_timestamp_matches_persisted_bucket_end": true
+      },
+      {
+        "api_baseline_bucket_count": 7,
+        "api_baseline_median": 62.045,
+        "api_displayed_target_end_utc": "2026-11-04T04:15:00+00:00",
+        "api_http_status": 200,
+        "api_score": 27.875,
+        "api_status": "HIGH_ANOMALY",
+        "api_target_coverage_pct": 100.0,
+        "api_target_median": 89.92,
+        "api_threshold": 6.0,
+        "direction": "HIGH",
+        "metric": "ram",
+        "persisted_decision": {
+          "baseline_median": 62.045,
+          "bucket_end_utc": "2026-11-04T04:15:00+00:00",
+          "bucket_start_utc": "2026-11-04T04:00:00+00:00",
+          "decided_at_utc": "2026-11-04T08:15:31.774912+00:00",
+          "metric": "ram",
+          "score": 27.875,
+          "score_threshold": 6.0,
+          "selected_bucket_count": 7,
+          "status": "HIGH_ANOMALY",
+          "target_median": 89.92
+        },
+        "screenshot": "reports/phase11_2_ram_high.png",
+        "slot_ist": "09:30",
+        "status_matches": true,
+        "target_timestamp_matches_persisted_bucket_end": true
+      },
+      {
+        "api_baseline_bucket_count": 7,
+        "api_baseline_median": 3665.5,
+        "api_displayed_target_end_utc": "2026-11-04T04:30:00+00:00",
+        "api_http_status": 200,
+        "api_score": 20.016666666666666,
+        "api_status": "HIGH_ANOMALY",
+        "api_target_coverage_pct": 100.0,
+        "api_target_median": 6668.0,
+        "api_threshold": 5.0,
+        "direction": "HIGH",
+        "metric": "tps",
+        "persisted_decision": {
+          "baseline_median": 3665.5,
+          "bucket_end_utc": "2026-11-04T04:30:00+00:00",
+          "bucket_start_utc": "2026-11-04T04:15:00+00:00",
+          "decided_at_utc": "2026-11-04T08:15:47.137481+00:00",
+          "metric": "tps",
+          "score": 20.016666666666666,
+          "score_threshold": 5.0,
+          "selected_bucket_count": 7,
+          "status": "HIGH_ANOMALY",
+          "target_median": 6668.0
+        },
+        "screenshot": "reports/phase11_2_tps_high.png",
+        "slot_ist": "09:45",
+        "status_matches": true,
+        "target_timestamp_matches_persisted_bucket_end": true
+      }
+    ],
+    "simulation_mode": "ACCELERATED SIMULATION",
+    "timestamp_contract_note": "The dashboard target timestamp equals the persisted decision bucket_end_utc. The API analysis_timestamp_utc is a legacy CPU decision timestamp; metric-specific decided_at_utc values are included from SQLite because the API does not expose a separate metric persistence timestamp. Accelerated simulation uses wall-clock decided_at_utc and simulated bucket_end_utc; do not subtract them as processing latency.",
+    "worker_flow": "run_worker -> process_sample telemetry persistence -> completed-bucket scheduler -> baseline/scoring -> metric decision persistence -> API -> rendered dashboard"
+  },
+  "known_duration_generator_limitations": [
+    "All holdout scenario events implicitly start at offset 0; event_start_utc and bucket timestamps are not in the evaluator records.",
+    "The evaluator applies a full scenario delta to the target median whenever duration_seconds > 450, rather than calculating the median of a mixed normal/anomalous sample sequence. Thus the 600-second scenario is an abstraction and may overstate its bucket-median effect.",
+    "A 30-second event is labeled HIGH_ANOMALY but median_effect_applied is false, so it remains a false negative under interval-level labels even though the 15-minute median is unchanged.",
+    "No event spanning multiple completed buckets is represented; its metrics are unavailable, not zero-performance."
+  ],
+  "negative_reference_confusion_by_metric_direction": {
+    "cpu_HIGH": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 1125,
+      "true_positive": 0
+    },
+    "cpu_LOW": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 1125,
+      "true_positive": 0
+    },
+    "ram_HIGH": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 1000,
+      "true_positive": 0
+    },
+    "ram_LOW": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 1250,
+      "true_positive": 0
+    },
+    "tps_HIGH": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 1125,
+      "true_positive": 0
+    },
+    "tps_LOW": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 1125,
+      "true_positive": 0
+    }
+  },
+  "overall_phase11_1_direction_results_preserved": {
+    "cpu_HIGH": {
+      "f1": 0.753739,
+      "false_negative": 247,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "mean_detection_delay_seconds": 900.0,
+      "precision": 1.0,
+      "recall": 0.6048,
+      "true_negative": 1125,
+      "true_positive": 378
+    },
+    "cpu_LOW": {
+      "f1": 0.889876,
+      "false_negative": 124,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "mean_detection_delay_seconds": 900.0,
+      "precision": 1.0,
+      "recall": 0.8016,
+      "true_negative": 1125,
+      "true_positive": 501
+    },
+    "ram_HIGH": {
+      "f1": 0.8,
+      "false_negative": 250,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "mean_detection_delay_seconds": 900.0,
+      "precision": 1.0,
+      "recall": 0.666667,
+      "true_negative": 1000,
+      "true_positive": 500
+    },
+    "ram_LOW": {
+      "f1": 0.857143,
+      "false_negative": 125,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "mean_detection_delay_seconds": 900.0,
+      "precision": 1.0,
+      "recall": 0.75,
+      "true_negative": 1250,
+      "true_positive": 375
+    },
+    "tps_HIGH": {
+      "f1": 0.75,
+      "false_negative": 250,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "mean_detection_delay_seconds": 900.0,
+      "precision": 1.0,
+      "recall": 0.6,
+      "true_negative": 1125,
+      "true_positive": 375
+    },
+    "tps_LOW": {
+      "f1": 0.888889,
+      "false_negative": 125,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "mean_detection_delay_seconds": 900.0,
+      "precision": 1.0,
+      "recall": 0.8,
+      "true_negative": 1125,
+      "true_positive": 500
+    }
+  },
+  "phase": "11.2",
+  "positive_metric_direction_event_cases": 3750,
+  "positive_metric_direction_event_cases_note": "A single synthetic market scenario may contribute one event case for multiple metrics; this is a count of metric-direction classifications, not unique market incidents.",
+  "source": "Re-generated deterministically from the Phase 11 evaluator holdout generator; original Phase 11.1 report preserved."
+}
