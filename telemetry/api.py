@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from telemetry.config import load_config
 from telemetry.experimental_shadow import read_shadow_results
 from telemetry.phase11_21_injection_monitor import build_injection_monitor
-from telemetry.phase11_18_live import read_live_results
+from telemetry.phase11_18_live import live_database_path, read_live_results
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
@@ -39,6 +39,8 @@ from telemetry.storage import (
 from telemetry.short_window import process_completed_short_windows
 
 MAX_QUERY_LIMIT = 500
+MAX_PHASE11_18_GRAPH_HOURS = 168
+PHASE11_18_EVALUATIONS_PER_MINUTE = 4
 INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
 TELEMETRY_COLUMNS = {
     "timestamp_utc",
@@ -561,6 +563,332 @@ def _require_columns(
     return columns
 
 
+def _utc_datetime(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _phase11_18_graph_data(
+    database_path: Path, range_hours: int
+) -> dict[str, Any]:
+    store = live_database_path(database_path)
+    if not store.is_file():
+        decision_columns: set[str] = set()
+        latest_timestamp = None
+        decision_rows: list[sqlite3.Row] = []
+    else:
+        try:
+            with sqlite3.connect(
+                f"{store.resolve().as_uri()}?mode=ro", uri=True, timeout=5
+            ) as connection:
+                connection.row_factory = sqlite3.Row
+                connection.execute("PRAGMA query_only = ON")
+                table_exists = connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' "
+                    "AND name='phase11_18_live_decisions'"
+                ).fetchone()
+                decision_columns = (
+                    {
+                        row["name"]
+                        for row in connection.execute(
+                            "PRAGMA table_info(phase11_18_live_decisions)"
+                        )
+                    }
+                    if table_exists
+                    else set()
+                )
+                if table_exists and not {
+                    "evaluation_timestamp_utc",
+                    "metric",
+                    "status",
+                }.issubset(decision_columns):
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Phase 11.18 sidecar has an unsupported decision schema.",
+                    )
+                latest_row = (
+                    connection.execute(
+                        "SELECT MAX(evaluation_timestamp_utc) "
+                        "FROM phase11_18_live_decisions"
+                    ).fetchone()
+                    if table_exists
+                    else None
+                )
+                latest_timestamp = latest_row[0] if latest_row else None
+                decision_rows = []
+                if latest_timestamp is not None:
+                    try:
+                        latest = _utc_datetime(latest_timestamp)
+                    except (TypeError, ValueError) as error:
+                        raise HTTPException(
+                            status_code=503,
+                            detail="Phase 11.18 sidecar contains an invalid evaluation timestamp.",
+                        ) from error
+                    range_end = latest.replace(second=0, microsecond=0) + timedelta(
+                        minutes=1
+                    )
+                    range_start = range_end - timedelta(hours=range_hours)
+                    start_text = range_start.isoformat()
+                    end_text = range_end.isoformat()
+                    maximum_rows = (
+                        range_hours
+                        * 60
+                        * PHASE11_18_EVALUATIONS_PER_MINUTE
+                        * 3
+                        + 3
+                    )
+                    row_count = connection.execute(
+                        """
+                        SELECT COUNT(*) FROM phase11_18_live_decisions
+                        WHERE evaluation_timestamp_utc >= ?
+                          AND evaluation_timestamp_utc < ?
+                        """,
+                        (start_text, end_text),
+                    ).fetchone()[0]
+                    if row_count > maximum_rows:
+                        raise HTTPException(
+                            status_code=503,
+                            detail=(
+                                "Phase 11.18 decision density exceeds the bounded "
+                                "graph query limit for this range."
+                            ),
+                        )
+                    readiness_column = (
+                        "readiness_state"
+                        if "readiness_state" in decision_columns
+                        else "NULL AS readiness_state"
+                    )
+                    decision_rows = connection.execute(
+                        f"""
+                        SELECT evaluation_timestamp_utc, metric, status,
+                               {readiness_column}
+                        FROM phase11_18_live_decisions
+                        WHERE evaluation_timestamp_utc >= ?
+                          AND evaluation_timestamp_utc < ?
+                        ORDER BY evaluation_timestamp_utc, metric
+                        """,
+                        (start_text, end_text),
+                    ).fetchall()
+                else:
+                    latest = None
+        except sqlite3.Error as error:
+            raise HTTPException(
+                status_code=503,
+                detail="Phase 11.18 sidecar could not be read.",
+            ) from error
+
+    if latest_timestamp is None:
+        with _readonly_connection(database_path) as connection:
+            _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
+            sample_timestamp = connection.execute(
+                "SELECT MAX(timestamp_utc) FROM telemetry_samples"
+            ).fetchone()[0]
+        if sample_timestamp is not None:
+            try:
+                latest = _utc_datetime(sample_timestamp)
+            except (TypeError, ValueError) as error:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Telemetry database contains an invalid sample timestamp.",
+                ) from error
+        else:
+            latest = datetime.now(timezone.utc)
+        range_end = latest.replace(second=0, microsecond=0) + timedelta(minutes=1)
+        range_start = range_end - timedelta(hours=range_hours)
+
+    minute_count = range_hours * 60
+    metrics: dict[str, list[dict[str, Any]]] = {
+        metric: [
+            {
+                "timestamp_utc": (range_start + timedelta(minutes=index)).isoformat(),
+                "evaluations": 0,
+                "ready_evaluations": 0,
+                "insufficient_evaluations": 0,
+                "high_count": 0,
+                "low_count": 0,
+                "state": "NO_EVALUATIONS",
+            }
+            for index in range(minute_count)
+        ]
+        for metric in ("cpu", "ram", "tps")
+    }
+    detections: list[dict[str, str]] = []
+    for row in decision_rows:
+        metric = row["metric"]
+        if metric not in metrics:
+            continue
+        try:
+            evaluation_time = _utc_datetime(row["evaluation_timestamp_utc"])
+        except (TypeError, ValueError) as error:
+            raise HTTPException(
+                status_code=503,
+                detail="Phase 11.18 sidecar contains an invalid evaluation timestamp.",
+            ) from error
+        minute_index = int((evaluation_time - range_start).total_seconds() // 60)
+        if not 0 <= minute_index < minute_count:
+            continue
+        point = metrics[metric][minute_index]
+        point["evaluations"] += 1
+        status = row["status"]
+        readiness = row["readiness_state"]
+        if status == "HIGH_ANOMALY":
+            point["high_count"] += 1
+            detections.append(
+                {
+                    "timestamp_utc": evaluation_time.isoformat(),
+                    "metric": metric,
+                    "detector": "PHASE 11.18",
+                    "status": status,
+                }
+            )
+        elif status == "LOW_ANOMALY":
+            point["low_count"] += 1
+            detections.append(
+                {
+                    "timestamp_utc": evaluation_time.isoformat(),
+                    "metric": metric,
+                    "detector": "PHASE 11.18",
+                    "status": status,
+                }
+            )
+        if readiness == "INSUFFICIENT_DATA" or (
+            readiness is None and status == "INSUFFICIENT_DATA"
+        ):
+            point["insufficient_evaluations"] += 1
+        else:
+            point["ready_evaluations"] += 1
+    for metric_points in metrics.values():
+        for point in metric_points:
+            if point["evaluations"] == 0:
+                point["state"] = "NO_EVALUATIONS"
+            elif point["ready_evaluations"] == 0:
+                point["state"] = "INSUFFICIENT_DATA"
+            elif point["insufficient_evaluations"] > 0:
+                point["state"] = "MIXED"
+            else:
+                point["state"] = "EVALUATED"
+
+    ground_truth: dict[tuple[str, str], str] = {}
+    with _readonly_connection(database_path) as connection:
+        _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
+        injection_table = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='metric_demo_injections'"
+        ).fetchone()
+        injection_columns = (
+            _table_columns(connection, "metric_demo_injections")
+            if injection_table
+            else set()
+        )
+        has_injection_metadata = {
+            "injection_id",
+            "metric_targets_json",
+            "first_sample_utc",
+        }.issubset(injection_columns)
+        if has_injection_metadata:
+            injections = connection.execute(
+                """
+                SELECT injection_id, metric_targets_json, first_sample_utc
+                FROM metric_demo_injections
+                WHERE first_sample_utc >= ? AND first_sample_utc < ?
+                """,
+                (range_start.isoformat(), range_end.isoformat()),
+            ).fetchall()
+            for injection in injections:
+                try:
+                    targets = json.loads(injection["metric_targets_json"])
+                except (json.JSONDecodeError, TypeError) as error:
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Stored metric injection targets are invalid.",
+                    ) from error
+                if not isinstance(targets, dict):
+                    continue
+                for metric in ("cpu", "ram", "tps"):
+                    if metric in targets:
+                        try:
+                            onset = _utc_datetime(
+                                injection["first_sample_utc"]
+                            ).isoformat()
+                        except (TypeError, ValueError) as error:
+                            raise HTTPException(
+                                status_code=503,
+                                detail="Stored metric injection has an invalid onset timestamp.",
+                            ) from error
+                        ground_truth[(injection["injection_id"], metric)] = onset
+            has_legacy_injections = connection.execute(
+                """
+                SELECT 1 FROM metric_demo_injections
+                WHERE first_sample_utc IS NULL LIMIT 1
+                """
+            ).fetchone()
+        else:
+            has_legacy_injections = True
+        if not ground_truth and has_legacy_injections:
+            sample_rows = connection.execute(
+                """
+                SELECT timestamp_utc, workload_context_json
+                FROM telemetry_samples
+                WHERE timestamp_utc >= ? AND timestamp_utc < ?
+                ORDER BY timestamp_utc
+                """,
+                (
+                    (
+                        range_start
+                        - timedelta(seconds=MAX_METRIC_DEMO_INJECTION_SECONDS)
+                    ).isoformat(),
+                    range_end.isoformat(),
+                ),
+            ).fetchall()
+            for row in sample_rows:
+                try:
+                    context = json.loads(row["workload_context_json"])
+                    injection_id = context.get("demo_injection_id")
+                    targets = json.loads(
+                        context.get("demo_injection_metrics", "{}")
+                    )
+                except (AttributeError, json.JSONDecodeError, TypeError) as error:
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Telemetry contains invalid metric injection metadata.",
+                    ) from error
+                if not isinstance(targets, dict):
+                    continue
+                for metric in ("cpu", "ram", "tps"):
+                    if metric in targets:
+                        key = (str(injection_id or row["timestamp_utc"]), metric)
+                        try:
+                            onset = _utc_datetime(row["timestamp_utc"]).isoformat()
+                        except (TypeError, ValueError) as error:
+                            raise HTTPException(
+                                status_code=503,
+                                detail="Telemetry contains an invalid injection onset timestamp.",
+                            ) from error
+                        ground_truth.setdefault(key, onset)
+
+    return {
+        "timezone": "Asia/Kolkata",
+        "range_hours": range_hours,
+        "range_start_utc": range_start.isoformat(),
+        "range_end_utc": range_end.isoformat(),
+        "metrics": metrics,
+        "markers": {
+            "detections": detections,
+            "ground_truth": [
+                {
+                    "timestamp_utc": timestamp,
+                    "metric": metric,
+                    "label": "ground truth",
+                }
+                for (injection_id, metric), timestamp in sorted(ground_truth.items())
+                if range_start <= _utc_datetime(timestamp) < range_end
+            ],
+        },
+    }
+
+
 def create_app(
     database_path: str | Path | None = None,
     *,
@@ -970,6 +1298,12 @@ def create_app(
                 "completed bucket at /api/demo/metric-injection/monitor."
             ),
         }
+
+    @app.get("/api/experimental/live/anomaly-graphs")
+    def phase11_18_anomaly_graphs(
+        range_hours: int = Query(default=24, ge=1, le=MAX_PHASE11_18_GRAPH_HOURS),
+    ) -> dict[str, Any]:
+        return _phase11_18_graph_data(resolved_database_path, range_hours)
 
     @app.get("/api/experimental/evaluation")
     def experimental_evaluation_results() -> dict[str, Any]:

@@ -184,6 +184,7 @@
               </div>
               <div class="chart-wrap"><canvas id="cpu-chart" aria-label="CPU utilization history chart"></canvas><div class="chart-empty" id="cpu-empty">No telemetry samples available.</div></div>
               <div class="chart-axis"><span>OLDER</span><span>RECENT</span></div>
+              <div class="chart-marker-legend" id="cpu-marker-legend"></div>
             </article>
             <article class="panel chart-panel">
               <div class="panel-heading">
@@ -192,6 +193,7 @@
               </div>
               <div class="chart-wrap"><canvas id="ram-chart" aria-label="RAM utilization history chart"></canvas><div class="chart-empty" id="ram-empty">No telemetry samples available.</div></div>
               <div class="chart-axis"><span>OLDER</span><span>RECENT</span></div>
+              <div class="chart-marker-legend" id="ram-marker-legend"></div>
             </article>
             <article class="panel chart-panel chart-wide">
               <div class="panel-heading">
@@ -200,6 +202,50 @@
               </div>
               <div class="chart-wrap chart-wrap-wide"><canvas id="throughput-chart" aria-label="Transaction throughput history chart"></canvas><div class="chart-empty" id="throughput-empty">No telemetry samples available.</div></div>
               <div class="chart-axis"><span>OLDER</span><span>RECENT</span></div>
+              <div class="chart-marker-legend" id="throughput-marker-legend"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section-block analysis-section anomaly-graphs-section" aria-labelledby="phase11-18-graphs-heading">
+          <div class="section-heading analysis-heading">
+            <div>
+              <p class="eyebrow">STORED ROLLING-MINUTE DECISIONS · PHASE 11.18</p>
+              <h2 id="phase11-18-graphs-heading">Per-minute anomaly evaluations</h2>
+              <p class="historical-description">Counts are flagged evaluations, not unique incidents. Marker times show detector evaluation timestamps; ground truth marks injected sample onset only for targeted metrics.</p>
+            </div>
+            <label class="analysis-range-control">Selected range
+              <select id="anomaly-graphs-range" aria-label="Anomaly graph time range">
+                <option value="1">Last 1 hour</option>
+                <option value="6">Last 6 hours</option>
+                <option value="24" selected>Last 24 hours</option>
+                <option value="168">Last 7 days</option>
+              </select>
+            </label>
+          </div>
+          <p class="anomaly-graph-range" id="anomaly-graph-range" aria-live="polite">Loading selected range…</p>
+          <div class="notice notice-error analysis-error" id="anomaly-graphs-error" role="alert" hidden></div>
+          <div class="chart-grid anomaly-minute-grid">
+            <article class="panel chart-panel">
+              <div class="panel-heading"><div><h3>CPU evaluations</h3><p>Flagged decisions per minute</p></div><span class="chart-unit">COUNT</span></div>
+              <div class="chart-wrap anomaly-chart-wrap"><canvas id="phase11-18-cpu-chart" aria-label="Per-minute Phase 11.18 CPU anomaly evaluations"></canvas></div>
+              <div class="anomaly-minute-axis" id="phase11-18-cpu-axis"></div>
+              <div class="anomaly-chart-legend" aria-label="Anomaly chart legend"><span><i class="legend-high"></i>HIGH</span><span><i class="legend-low"></i>LOW</span><span><i class="legend-zero"></i>Zero flags</span><span><i class="legend-insufficient"></i>Insufficient data</span><span><i class="legend-none"></i>No evaluations</span></div>
+              <div class="chart-marker-legend" id="phase11-18-cpu-marker-legend"></div>
+            </article>
+            <article class="panel chart-panel">
+              <div class="panel-heading"><div><h3>RAM evaluations</h3><p>Flagged decisions per minute</p></div><span class="chart-unit">COUNT</span></div>
+              <div class="chart-wrap anomaly-chart-wrap"><canvas id="phase11-18-ram-chart" aria-label="Per-minute Phase 11.18 RAM anomaly evaluations"></canvas></div>
+              <div class="anomaly-minute-axis" id="phase11-18-ram-axis"></div>
+              <div class="anomaly-chart-legend" aria-label="Anomaly chart legend"><span><i class="legend-high"></i>HIGH</span><span><i class="legend-low"></i>LOW</span><span><i class="legend-zero"></i>Zero flags</span><span><i class="legend-insufficient"></i>Insufficient data</span><span><i class="legend-none"></i>No evaluations</span></div>
+              <div class="chart-marker-legend" id="phase11-18-ram-marker-legend"></div>
+            </article>
+            <article class="panel chart-panel chart-wide">
+              <div class="panel-heading"><div><h3>TPS evaluations</h3><p>Flagged decisions per minute</p></div><span class="chart-unit">COUNT</span></div>
+              <div class="chart-wrap chart-wrap-wide anomaly-chart-wrap"><canvas id="phase11-18-tps-chart" aria-label="Per-minute Phase 11.18 TPS anomaly evaluations"></canvas></div>
+              <div class="anomaly-minute-axis" id="phase11-18-tps-axis"></div>
+              <div class="anomaly-chart-legend" aria-label="Anomaly chart legend"><span><i class="legend-high"></i>HIGH</span><span><i class="legend-low"></i>LOW</span><span><i class="legend-zero"></i>Zero flags</span><span><i class="legend-insufficient"></i>Insufficient data</span><span><i class="legend-none"></i>No evaluations</span></div>
+              <div class="chart-marker-legend" id="phase11-18-tps-marker-legend"></div>
             </article>
           </div>
         </section>

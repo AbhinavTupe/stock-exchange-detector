@@ -115,6 +115,30 @@ h1 { margin-bottom: 8px; font-size: clamp(26px, 3vw, 34px); font-weight: 600; le
 .monitor-event.is-anomaly { border-left-color: var(--red); }
 .monitor-event.is-historical { border-left-color: var(--dim); }
 .cpu-injection-legend { color: var(--amber); font-size: 9px; }
+.chart-marker-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; color: var(--muted); font-size: 8px; line-height: 1.5; }
+.chart-marker-legend:empty { display: none; }
+.chart-marker-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.marker-swatch { width: 10px; height: 9px; display: inline-block; border-left: 2px solid var(--red); }
+.marker-phase-11-10 { border-left-color: var(--blue); }
+.marker-isolation-forest { border-left: 2px dotted var(--violet); }
+.marker-ground-truth { border-left: 2px dashed var(--amber); }
+.anomaly-graphs-section { padding: 18px; border: 1px solid rgba(112, 169, 255, .18); border-radius: 8px; background: rgba(15, 29, 46, .42); }
+.analysis-range-control { display: grid; flex: 0 0 150px; gap: 6px; color: var(--muted); font-size: 10px; }
+.analysis-range-control select { width: 100%; min-height: 32px; border: 1px solid var(--line); border-radius: 5px; background: #0a1625; color: var(--text); padding: 7px 9px; font: 10px "DM Mono", Consolas, monospace; }
+.analysis-range-control select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.anomaly-graph-range { margin: 0 0 12px; color: var(--muted); font: 9px "DM Mono", Consolas, monospace; }
+.anomaly-minute-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.anomaly-chart-wrap { height: 190px; overflow-x: auto; overflow-y: hidden; }
+.anomaly-minute-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--dim); font: 8px "DM Mono", Consolas, monospace; }
+.anomaly-chart-legend { display: flex; flex-wrap: wrap; gap: 7px 11px; margin-top: 10px; color: var(--muted); font-size: 8px; }
+.anomaly-chart-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.anomaly-chart-legend i { width: 8px; height: 8px; display: inline-block; border-radius: 2px; }
+.legend-high { background: var(--red); }
+.legend-low { background: var(--blue); }
+.legend-zero { border: 1px solid #71e0a6; border-radius: 50% !important; }
+.legend-insufficient { border: 1px solid var(--amber); }
+.legend-none { background: var(--dim); opacity: .5; }
+.anomaly-minute-grid .chart-marker-legend { max-height: 90px; overflow-y: auto; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
 .metric-card, .panel { border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(145deg, rgba(17, 31, 49, .96), rgba(12, 24, 39, .96)); }
 .metric-card { min-height: 143px; padding: 18px 19px 15px; }
@@ -281,6 +305,10 @@ footer span:first-child { color: var(--muted); font: 9px "DM Mono", Consolas, mo
   .analysis-filters label { flex: 1 1 28%; }
   .analysis-filters input, .analysis-filters select { width: 100%; }
   .analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-range-control { flex-basis: 110px; }
+  .anomaly-graphs-section { padding: 13px 10px; }
+  .anomaly-minute-grid { grid-template-columns: 1fr; }
+  .anomaly-chart-wrap { height: 160px; }
   .injection-monitor-summary, .injection-monitor-telemetry, .injection-monitor-models { grid-template-columns: 1fr; }
   .analysis-card { padding: 13px 12px; }
   .historical-heading { align-items: flex-start; }

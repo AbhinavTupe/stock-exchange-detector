@@ -29,6 +29,9 @@
   let historyController = null;
   let historyRequestNumber = 0;
   let currentHistory = null;
+  let anomalyGraphData = null;
+  let anomalyGraphRequestNumber = 0;
+  let anomalyGraphLastFetchedAt = 0;
   let injectionRequestUiState = null;
 
   const byId = (id) => document.getElementById(id);
@@ -182,49 +185,354 @@
     (annotations?.detections || []).forEach((detection) => {
       const when = new Date(detection.timestamp_utc).getTime();
       if (!Number.isFinite(when) || when < timeMinimum || when > timeMaximum) return;
-      const x = padding.left + ((when - timeMinimum) / Math.max(1, timeMaximum - timeMinimum)) * plotWidth;
+      const x = timeMaximum === timeMinimum
+        ? padding.left + plotWidth / 2
+        : padding.left + ((when - timeMinimum) / (timeMaximum - timeMinimum)) * plotWidth;
       context.beginPath();
-      context.strokeStyle = "#ff747e";
-      context.lineWidth = 1.5;
+      const detector = String(detection.detector || "").toLowerCase();
+      context.strokeStyle = detector.includes("isolation")
+        ? "#a68bfa"
+        : detector.includes("11.10")
+          ? "#ffbf69"
+          : detection.status === "LOW_ANOMALY"
+            ? "#70a9ff"
+            : "#ff747e";
+      context.lineWidth = detector.includes("11.10") ? 1 : 1.5;
+      context.setLineDash(detector.includes("isolation") ? [2, 2] : []);
       context.moveTo(x, padding.top);
       context.lineTo(x, padding.top + plotHeight);
       context.stroke();
+      context.setLineDash([]);
+    });
+    (annotations?.groundTruth || []).forEach((marker) => {
+      const when = new Date(marker.timestamp_utc).getTime();
+      if (!Number.isFinite(when) || when < timeMinimum || when > timeMaximum) return;
+      const x = timeMaximum === timeMinimum
+        ? padding.left + plotWidth / 2
+        : padding.left + ((when - timeMinimum) / (timeMaximum - timeMinimum)) * plotWidth;
+      context.beginPath();
+      context.strokeStyle = "#ffbf69";
+      context.lineWidth = 1.5;
+      context.setLineDash([4, 3]);
+      context.moveTo(x, padding.top);
+      context.lineTo(x, padding.top + plotHeight);
+      context.stroke();
+      context.setLineDash([]);
+    });
+  }
+
+  function detectorMarkerLabel(marker) {
+    const direction = marker.status === "HIGH_ANOMALY" || marker.status === "LOW_ANOMALY"
+      ? ` · ${marker.status.replace("_ANOMALY", "")}`
+      : "";
+    const timestamp = formatTimestamp(marker.timestamp_utc);
+    if (marker.result_granularity === "bucket-level") {
+      return `${marker.detector} · ${marker.metric.toUpperCase()}${direction} · bucket-level result at ${timestamp} IST · processed ${formatMonitorTimestamp(marker.processing_timestamp_utc)}`;
+    }
+    return `${marker.detector} · ${marker.metric.toUpperCase()}${direction} · evaluation at ${timestamp} IST`;
+  }
+
+  function drawAnomalyMinuteChart(metric, points, detections, groundTruth) {
+    const canvas = byId(`phase11-18-${metric}-chart`);
+    const container = canvas.parentElement;
+    const rangeWidth = Math.max(container.clientWidth, points.length * 3);
+    container.style.overflowX = rangeWidth > container.clientWidth ? "auto" : "hidden";
+    canvas.style.width = `${rangeWidth}px`;
+    const bounds = canvas.getBoundingClientRect();
+    if (bounds.width < 1 || bounds.height < 1 || points.length === 0) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(bounds.width * ratio);
+    canvas.height = Math.round(bounds.height * ratio);
+    const context = canvas.getContext("2d");
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    const padding = { top: 10, right: 8, bottom: 8, left: 34 };
+    const plotWidth = bounds.width - padding.left - padding.right;
+    const plotHeight = bounds.height - padding.top - padding.bottom;
+    const maximum = Math.max(
+      4,
+      ...points.map((point) => point.high_count + point.low_count),
+    );
+    context.clearRect(0, 0, bounds.width, bounds.height);
+    context.font = '9px "DM Mono", Consolas, monospace';
+    context.textAlign = "right";
+    context.textBaseline = "middle";
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const ratioY = tick / 4;
+      const y = padding.top + plotHeight * ratioY;
+      context.fillStyle = "#52657c";
+      context.fillText(String(Math.round(maximum * (1 - ratioY))), padding.left - 8, y);
+      context.beginPath();
+      context.strokeStyle = "rgba(130, 147, 168, .13)";
+      context.lineWidth = 1;
+      context.moveTo(padding.left, Math.round(y) + 0.5);
+      context.lineTo(bounds.width - padding.right, Math.round(y) + 0.5);
+      context.stroke();
+    }
+
+    const step = plotWidth / points.length;
+    const barWidth = Math.max(1, Math.min(7, step * 0.72));
+    points.forEach((point, index) => {
+      const center = padding.left + (index + 0.5) * step;
+      const high = point.high_count || 0;
+      const low = point.low_count || 0;
+      const flagged = high + low;
+      if (flagged > 0) {
+        const lowHeight = (low / maximum) * plotHeight;
+        const highHeight = (high / maximum) * plotHeight;
+        context.fillStyle = "#70a9ff";
+        context.fillRect(
+          center - barWidth / 2,
+          padding.top + plotHeight - lowHeight,
+          barWidth,
+          Math.max(lowHeight, low ? 1 : 0),
+        );
+        context.fillStyle = "#ff747e";
+        context.fillRect(
+          center - barWidth / 2,
+          padding.top + plotHeight - lowHeight - highHeight,
+          barWidth,
+          Math.max(highHeight, high ? 1 : 0),
+        );
+      } else if (point.state === "EVALUATED" || point.state === "MIXED") {
+        context.beginPath();
+        context.fillStyle = "#71e0a6";
+        context.arc(center, padding.top + plotHeight - 2, 2, 0, Math.PI * 2);
+        context.fill();
+      }
+      if (point.state === "INSUFFICIENT_DATA" || point.state === "MIXED") {
+        context.strokeStyle = "#ffbf69";
+        context.strokeRect(center - 2.5, padding.top + plotHeight - 9, 5, 5);
+      } else if (point.state === "NO_EVALUATIONS") {
+        context.beginPath();
+        context.strokeStyle = "rgba(82, 101, 124, .45)";
+        context.moveTo(center, padding.top + plotHeight - 3);
+        context.lineTo(center, padding.top + plotHeight);
+        context.stroke();
+      }
+    });
+
+    const rangeStart = new Date(points[0].timestamp_utc).getTime();
+    const rangeEnd = rangeStart + points.length * 60000;
+    const markerX = (marker) => {
+      const timestamp = new Date(marker.timestamp_utc).getTime();
+      if (!Number.isFinite(timestamp) || timestamp < rangeStart || timestamp >= rangeEnd) return null;
+      return padding.left + ((timestamp - rangeStart) / (rangeEnd - rangeStart)) * plotWidth;
+    };
+    detections.forEach((marker) => {
+      const x = markerX(marker);
+      if (x === null) return;
+      const detector = String(marker.detector || "").toLowerCase();
+      context.beginPath();
+      context.strokeStyle = detector.includes("isolation")
+        ? "#a68bfa"
+        : detector.includes("11.10")
+          ? "#ffbf69"
+          : marker.status === "LOW_ANOMALY"
+            ? "#70a9ff"
+            : "#ff747e";
+      context.lineWidth = 1;
+      context.setLineDash(detector.includes("isolation") ? [2, 2] : []);
+      context.moveTo(x, padding.top);
+      context.lineTo(x, padding.top + plotHeight);
+      context.stroke();
+      context.setLineDash([]);
+    });
+    groundTruth.forEach((marker) => {
+      const x = markerX(marker);
+      if (x === null) return;
+      context.beginPath();
+      context.strokeStyle = "#ffbf69";
+      context.lineWidth = 1.5;
+      context.setLineDash([4, 3]);
+      context.moveTo(x, padding.top);
+      context.lineTo(x, padding.top + plotHeight);
+      context.stroke();
+      context.setLineDash([]);
+    });
+
+    canvas.title = `${metric.toUpperCase()} per-minute counts; hover for the selected minute, decision counts, readiness and exact marker timestamps.`;
+    canvas.onmousemove = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const localX = event.clientX - rect.left - padding.left;
+      const index = Math.max(0, Math.min(
+        points.length - 1,
+        Math.floor((localX / plotWidth) * points.length),
+      ));
+      const point = points[index];
+      const label = formatTimestamp(point.timestamp_utc, {
+        year: undefined,
+        month: "short",
+        day: "2-digit",
+        second: undefined,
+      });
+      const pointStart = new Date(point.timestamp_utc).getTime();
+      const nearbyMarkers = [...detections, ...groundTruth].filter((marker) => (
+        new Date(marker.timestamp_utc).getTime() >= pointStart
+        && new Date(marker.timestamp_utc).getTime() < pointStart + 60000
+      ));
+      const markerText = nearbyMarkers.map((marker) => (
+        marker.label === "ground truth"
+          ? `ground truth · ${marker.metric.toUpperCase()} onset at ${marker.timestamp_utc}`
+          : detectorMarkerLabel(marker)
+      ));
+      canvas.title = `${metric.toUpperCase()} · ${label} IST · HIGH ${point.high_count} · LOW ${point.low_count} · ${point.evaluations} evaluations · ${point.state}${markerText.length ? ` · ${markerText.join(" / ")}` : ""}`;
+    };
+
+    const axis = byId(`phase11-18-${metric}-axis`);
+    const lastMinuteEnd = new Date(rangeEnd - 60000).toISOString();
+    const firstLabel = document.createElement("span");
+    firstLabel.textContent = `${formatTimestamp(points[0].timestamp_utc, { year: undefined, second: undefined })} IST`;
+    const lastLabel = document.createElement("span");
+    lastLabel.textContent = `${formatTimestamp(lastMinuteEnd, { year: undefined, second: undefined })} IST`;
+    axis.replaceChildren(firstLabel, lastLabel);
+  }
+
+  function renderAnomalyMinuteCharts() {
+    if (!anomalyGraphData?.metrics) return;
+    ["cpu", "ram", "tps"].forEach((metric) => {
+      const detections = markersForMetric(metric);
+      const groundTruth = (anomalyGraphData.markers?.ground_truth || [])
+        .filter((marker) => marker.metric === metric);
+      drawAnomalyMinuteChart(
+        metric,
+        anomalyGraphData.metrics[metric] || [],
+        detections,
+        groundTruth,
+      );
+      renderMarkerLegend(
+        `phase11-18-${metric}-marker-legend`,
+        detections,
+        groundTruth,
+      );
+    });
+  }
+
+  function renderMarkerLegend(elementId, detections, groundTruth) {
+    const legend = byId(elementId);
+    if (!legend) return;
+    legend.replaceChildren();
+    const detectorClasses = new Map([
+      ["PHASE 11.18", "marker-swatch"],
+      ["PHASE 11.10", "marker-swatch marker-phase-11-10"],
+      ["ISOLATION FOREST", "marker-swatch marker-isolation-forest"],
+    ]);
+    [...new Set(detections.map((marker) => marker.detector))].forEach((detector) => {
+      const item = document.createElement("span");
+      const swatch = document.createElement("i");
+      swatch.className = detectorClasses.get(detector) || "marker-swatch";
+      const metricLabel = detections.find((marker) => marker.detector === detector)?.metric?.toUpperCase();
+      const count = detections.filter((marker) => marker.detector === detector).length;
+      item.append(swatch, document.createTextNode(`${detector} · ${metricLabel} · ${count} detection marker(s)`));
+      item.title = detector === "PHASE 11.10"
+        ? `${detector} markers show bucket-level results at simulated bucket end; each entry separately shows processing time.`
+        : `${detector} marker(s); hover a timestamp entry for the exact metric and evaluation time.`;
+      legend.append(item);
+    });
+    if (groundTruth.length) {
+      const item = document.createElement("span");
+      const swatch = document.createElement("i");
+      swatch.className = "marker-swatch marker-ground-truth";
+      item.append(swatch, document.createTextNode(`ground truth · ${groundTruth[0].metric.toUpperCase()} · ${groundTruth.length} injected onset marker(s)`));
+      item.title = "Ground-truth injection onset from the first persisted sample for that targeted metric; this is not detector evaluation time.";
+      legend.append(item);
+    }
+    [...detections.slice(-8), ...groundTruth.slice(-4)].forEach((marker) => {
+      const item = document.createElement("span");
+      item.textContent = marker.label === "ground truth"
+        ? `ground truth · ${marker.metric.toUpperCase()} · ${formatTimestamp(marker.timestamp_utc)} IST`
+        : detectorMarkerLabel(marker);
+      item.title = marker.label === "ground truth"
+        ? `ground truth · injected ${marker.metric.toUpperCase()} onset at ${marker.timestamp_utc}. This is not a detection time.`
+        : detectorMarkerLabel(marker);
+      legend.append(item);
+    });
+  }
+
+  function markersForMetric(metric, monitor = currentInjectionMonitor) {
+    const detections = (anomalyGraphData?.markers?.detections || [])
+      .filter((marker) => marker.metric === metric)
+      .map((marker) => ({ ...marker }));
+    (monitor?.phase11_18?.decisions || [])
+      .filter((decision) => decision.metric === metric
+        && (decision.status === "HIGH_ANOMALY" || decision.status === "LOW_ANOMALY"))
+      .forEach((decision) => detections.push({
+        timestamp_utc: decision.evaluation_timestamp_utc,
+        metric,
+        detector: "PHASE 11.18",
+        status: decision.status,
+      }));
+    (monitor?.buckets || []).forEach((bucket) => {
+      Object.entries(bucket.metrics || {}).forEach(([bucketMetric, decisions]) => {
+        if (bucketMetric !== metric) return;
+        const decision = decisions.phase11_10;
+        if (
+          decision
+          && (decision.status === "HIGH_ANOMALY" || decision.status === "LOW_ANOMALY")
+          && (decision.result_timestamp_utc || decision.window_end_utc || bucket.bucket_end_utc)
+        ) {
+          detections.push({
+            timestamp_utc: decision.result_timestamp_utc
+              || decision.window_end_utc
+              || bucket.bucket_end_utc,
+            processing_timestamp_utc: decision.processing_timestamp_utc
+              || decision.detection_timestamp_utc,
+            result_granularity: "bucket-level",
+            metric,
+            detector: "PHASE 11.10",
+            status: decision.status,
+          });
+        }
+      });
+    });
+    const unique = new Map();
+    detections.forEach((marker) => {
+      if (!marker.timestamp_utc || !marker.detector) return;
+      unique.set(`${marker.detector}|${marker.metric}|${marker.timestamp_utc}`, marker);
+    });
+    return [...unique.values()].sort((left, right) => (
+      new Date(left.timestamp_utc) - new Date(right.timestamp_utc)
+    ));
+  }
+
+  function markersInSampleRange(markers, samples) {
+    if (!samples.length) return [];
+    const start = new Date(samples[0].timestamp_utc).getTime();
+    const end = new Date(samples[samples.length - 1].timestamp_utc).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return [];
+    return markers.filter((marker) => {
+      const time = new Date(marker.timestamp_utc).getTime();
+      return Number.isFinite(time) && time >= start && time <= end;
     });
   }
 
   function renderCharts(samples, monitor = currentInjectionMonitor) {
     const chronological = [...samples].reverse();
     setEmptyChartVisibility(samples);
-    const injectionChart = chronological;
-    const injected = (monitor?.buckets || []).flatMap((bucket) => [
-      ...Object.values(bucket.metrics || {}).flatMap((metric) => [
-        metric.phase11_10,
-        metric.isolation_forest,
-      ]),
-    ]).flat().filter((result) => result?.status === "HIGH_ANOMALY" || result?.status === "LOW_ANOMALY");
-    const phase18Detections = monitor?.phase11_18?.decisions || [];
-    const detectionMarkers = [
-      ...phase18Detections
-        .filter((item) => item.status === "HIGH_ANOMALY" || item.status === "LOW_ANOMALY")
-        .map((item) => ({ timestamp_utc: item.evaluation_timestamp_utc })),
-      ...injected
-        .filter((item) => item.detection_timestamp_utc)
-        .map((item) => ({ timestamp_utc: item.detection_timestamp_utc })),
+    const chartDefinitions = [
+      ["cpu", "cpu-chart", "cpu_utilization_pct", "#41d7cf", 100],
+      ["ram", "ram-chart", "ram_utilization_pct", "#70a9ff", 100],
+      ["tps", "throughput-chart", "transaction_throughput_tps", "#a68bfa", null],
     ];
-    drawChart(
-      "cpu-chart",
-      injectionChart,
-      "cpu_utilization_pct",
-      "#41d7cf",
-      100,
-      monitor ? {
-        injectionStart: monitor.first_injected_sample_utc,
-        injectionEnd: monitor.last_injected_sample_utc,
-        detections: detectionMarkers,
-      } : null,
-    );
-    drawChart("ram-chart", chronological, "ram_utilization_pct", "#70a9ff", 100);
-    drawChart("throughput-chart", chronological, "transaction_throughput_tps", "#a68bfa");
+    chartDefinitions.forEach(([metric, canvasId, valueKey, color, maxValue]) => {
+      const detections = markersInSampleRange(markersForMetric(metric, monitor), chronological);
+      const groundTruth = markersInSampleRange(
+        (anomalyGraphData?.markers?.ground_truth || [])
+          .filter((marker) => marker.metric === metric),
+        chronological,
+      );
+      const annotations = {
+        detections,
+        groundTruth,
+        ...(monitor?.metric_targets?.[metric] ? {
+          injectionStart: monitor.first_injected_sample_utc,
+          injectionEnd: monitor.last_injected_sample_utc,
+        } : {}),
+      };
+      drawChart(canvasId, chronological, valueKey, color, maxValue, annotations);
+      renderMarkerLegend(`${metric}-marker-legend`, detections, groundTruth);
+    });
+    renderAnomalyMinuteCharts();
   }
 
   function drawHistoryChart(points) {
@@ -346,6 +654,48 @@
       error.hidden = false;
     } finally {
       if (requestNumber === historyRequestNumber) historyController = null;
+    }
+  }
+
+  async function loadAnomalyGraphs(signal, force = false) {
+    if (!force && Date.now() - anomalyGraphLastFetchedAt < 15000) return;
+    const requestNumber = ++anomalyGraphRequestNumber;
+    const rangeHours = Number(byId("anomaly-graphs-range").value);
+    const error = byId("anomaly-graphs-error");
+    error.hidden = true;
+    anomalyGraphLastFetchedAt = Date.now();
+    try {
+      const response = await fetchJson(
+        `/api/experimental/live/anomaly-graphs?range_hours=${encodeURIComponent(rangeHours)}`,
+        signal,
+      );
+      if (requestNumber !== anomalyGraphRequestNumber) return;
+      if (
+        response.range_hours !== rangeHours
+        || response.timezone !== "Asia/Kolkata"
+        || !response.metrics
+        || !["cpu", "ram", "tps"].every((metric) => (
+          Array.isArray(response.metrics[metric])
+          && response.metrics[metric].length === rangeHours * 60
+        ))
+        || !Array.isArray(response.markers?.detections)
+        || !Array.isArray(response.markers?.ground_truth)
+      ) {
+        throw new Error("The API returned an unexpected anomaly graph response.");
+      }
+      anomalyGraphData = response;
+      const rangeEndInclusive = new Date(
+        new Date(response.range_end_utc).getTime() - 60000,
+      ).toISOString();
+      byId("anomaly-graph-range").textContent = (
+        `Last ${rangeHours} ${rangeHours === 1 ? "hour" : "hours"}: ${formatTimestamp(response.range_start_utc)} – `
+        + `${formatTimestamp(rangeEndInclusive)} Asia/Kolkata · all times shown in IST`
+      );
+      renderCharts(currentSamples);
+    } catch (requestError) {
+      if (requestError.name === "AbortError" || requestNumber !== anomalyGraphRequestNumber) return;
+      error.textContent = `Unable to load stored Phase 11.18 anomaly graphs: ${requestError.message}`;
+      error.hidden = false;
     }
   }
 
@@ -898,17 +1248,41 @@
       };
     });
 
-    const bucketOutcomes = (key) => targetMetrics.map((metric) => {
+    const phase18AnomalyDetected = p18.has_anomaly === true
+      || (p18.has_anomaly == null && (p18.decisions || []).some((decision) => (
+        decision.injection_id === data.injection_id
+        && (decision.status === "HIGH_ANOMALY" || decision.status === "LOW_ANOMALY")
+      )));
+    const phase18SummaryState = phase18AnomalyDetected
+      ? { kind: "anomaly", label: "ANOMALY DETECTED" }
+      : combinedMonitorState(phase18Outcomes.map((outcome) => outcome.state));
+    const phase18LatestDetails = targetMetrics.map((metric) => {
+      const latestStatus = p18.latest_status_by_metric?.[metric];
+      const latestDecision = p18.metrics?.[metric]?.decision;
+      const status = latestStatus?.status || latestDecision?.status;
+      const evaluationTime = latestStatus?.evaluation_timestamp_utc
+        || latestDecision?.evaluation_timestamp_utc;
+      return status
+        ? `${metric.toUpperCase()} latest status: ${status} · evaluated ${formatMonitorTimestamp(evaluationTime)}`
+        : `${metric.toUpperCase()} latest status: no linked decision`;
+    });
+
+    const bucketOutcomes = (key) => (
+      key === "isolation_forest" ? ["combined"] : targetMetrics
+    ).map((metricKey) => {
+      const combined = metricKey === "combined";
+      const metric = combined ? "combined_cpu_ram_tps" : metricKey;
+      const metricLabel = combined ? "COMBINED CPU/RAM/TPS" : metric.toUpperCase();
       const latestBucket = buckets[buckets.length - 1];
       if (!latestBucket) {
         const state = monitorDecisionState(
           data.phase11_18?.status === "UNSUPPORTED_SESSION" ? "UNSUPPORTED_SESSION" : "WAITING_FOR_BUCKET",
         );
-        return { metric, state, detail: `${metric.toUpperCase()}: ${state.label} · no injection bucket is available` };
+        return { metric, state, detail: `${metricLabel}: ${state.label} · no injection bucket is available` };
       }
       if (latestBucket.bucket_state === "UNSUPPORTED_SESSION") {
         const state = monitorDecisionState("UNSUPPORTED_SESSION");
-        return { metric, state, detail: `${metric.toUpperCase()}: ${state.label} · unsupported market session` };
+        return { metric, state, detail: `${metricLabel}: ${state.label} · unsupported market session` };
       }
       if (latestBucket.bucket_state !== "EVALUATED") {
         const state = monitorDecisionState("WAITING_FOR_BUCKET");
@@ -916,23 +1290,26 @@
         const detail = latestBucket.bucket_state === "WAITING_FOR_PROCESSING"
           ? "bucket complete; waiting for detector processing"
           : `bucket not complete; ends ${bucketEnd}`;
-        return { metric, state, detail: `${metric.toUpperCase()}: ${state.label} · ${detail}` };
+        return { metric, state, detail: `${metricLabel}: ${state.label} · ${detail}` };
       }
       if (latestBucket.injection_id !== data.injection_id) {
         const state = monitorDecisionState("UNAVAILABLE");
-        return { metric, state, detail: `${metric.toUpperCase()}: ${state.label} · bucket injection ID does not match` };
+        return { metric, state, detail: `${metricLabel}: ${state.label} · bucket injection ID does not match` };
       }
-      const result = latestBucket.metrics?.[metric]?.[key];
+      const result = combined
+        ? latestBucket.combined_detectors?.isolation_forest
+          || latestBucket.metrics?.cpu?.isolation_forest
+        : latestBucket.metrics?.[metric]?.[key];
       if (!result || result.injection_id !== data.injection_id) {
         const state = monitorDecisionState("UNAVAILABLE");
-        return { metric, state, detail: `${metric.toUpperCase()}: ${state.label} · no exact-ID result in the completed bucket` };
+        return { metric, state, detail: `${metricLabel}: ${state.label} · no exact-ID result in the completed bucket` };
       }
       const state = monitorDecisionState(result.status, result.readiness_state);
       return {
         metric,
         state,
         result,
-        detail: `${metric.toUpperCase()}: ${state.label} · ${result.status} · score ${formatNumber(result.score, 3)}${result.threshold == null ? "" : ` / threshold ${formatNumber(result.threshold, 3)}`} · processed ${formatMonitorTimestamp(result.detection_timestamp_utc)} · bucket ${formatMonitorTimestamp(result.window_start_utc)} – ${formatMonitorTimestamp(result.window_end_utc)} · injection ${result.injection_id}`,
+        detail: `${metricLabel}: ${state.label} · ${result.status} · score ${formatNumber(result.score, 3)}${result.threshold == null ? "" : ` / threshold ${formatNumber(result.threshold, 3)}`} · bucket-level result at ${formatMonitorTimestamp(result.result_timestamp_utc || result.window_end_utc)} · processed ${formatMonitorTimestamp(result.processing_timestamp_utc || result.detection_timestamp_utc)} · injection ${result.injection_id}`,
       };
     });
 
@@ -941,7 +1318,14 @@
         key: "phase11_18",
         title: "Phase 11.18 · rolling 60s / stride 15s",
         outcomes: phase18Outcomes,
-        details: phase18Outcomes.map((outcome) => outcome.detail),
+        state: phase18SummaryState,
+        details: [
+          phase18AnomalyDetected
+            ? "Anomaly detected in at least one stored Phase 11.18 decision linked to this injection."
+            : "No stored Phase 11.18 decision linked to this injection is HIGH or LOW.",
+          ...phase18LatestDetails,
+          ...phase18Outcomes.map((outcome) => outcome.detail),
+        ],
       },
       {
         key: "phase11_10",
@@ -950,7 +1334,7 @@
       },
       {
         key: "isolation_forest",
-        title: "Isolation Forest · completed 15-minute bucket",
+        title: "Isolation Forest · combined CPU/RAM/TPS · completed 15-minute bucket",
         outcomes: bucketOutcomes("isolation_forest"),
       },
     ];
@@ -958,12 +1342,23 @@
       detector.details = detector.outcomes.map((outcome) => outcome.detail);
       buckets.forEach((bucket) => {
         if (bucket === buckets[buckets.length - 1] || bucket.bucket_state !== "EVALUATED") return;
+        if (detector.key === "isolation_forest") {
+          const result = bucket.combined_detectors?.isolation_forest
+            || bucket.metrics?.cpu?.isolation_forest;
+          if (result?.injection_id === data.injection_id) {
+            const state = monitorDecisionState(result.status, result.readiness_state);
+            detector.details.push(
+              `COMBINED CPU/RAM/TPS · earlier bucket ${formatMonitorTimestamp(bucket.bucket_start_utc)}: ${state.label} · ${result.status} · score ${formatNumber(result.score, 3)} · bucket-level result at ${formatMonitorTimestamp(result.result_timestamp_utc || result.window_end_utc)} · processed ${formatMonitorTimestamp(result.processing_timestamp_utc || result.detection_timestamp_utc)} · injection ${result.injection_id}`,
+            );
+          }
+          return;
+        }
         targetMetrics.forEach((metric) => {
           const result = bucket.metrics?.[metric]?.[detector.key];
           if (result?.injection_id === data.injection_id) {
             const state = monitorDecisionState(result.status, result.readiness_state);
             detector.details.push(
-              `${metric.toUpperCase()} · earlier bucket ${formatMonitorTimestamp(bucket.bucket_start_utc)}: ${state.label} · ${result.status} · score ${formatNumber(result.score, 3)}${result.threshold == null ? "" : ` / threshold ${formatNumber(result.threshold, 3)}`} · processed ${formatMonitorTimestamp(result.detection_timestamp_utc)} · window ${formatMonitorTimestamp(result.window_start_utc)} – ${formatMonitorTimestamp(result.window_end_utc)} · injection ${result.injection_id}`,
+              `${metric.toUpperCase()} · earlier bucket ${formatMonitorTimestamp(bucket.bucket_start_utc)}: ${state.label} · ${result.status} · score ${formatNumber(result.score, 3)}${result.threshold == null ? "" : ` / threshold ${formatNumber(result.threshold, 3)}`} · bucket-level result at ${formatMonitorTimestamp(result.result_timestamp_utc || result.window_end_utc)} · processed ${formatMonitorTimestamp(result.processing_timestamp_utc || result.detection_timestamp_utc)} · injection ${result.injection_id}`,
             );
           }
         });
@@ -971,10 +1366,10 @@
     });
     const detectorStates = detectorDefinitions.map((detector) => ({
       name: detector.key === "phase11_18" ? "Phase 11.18" : detector.key === "phase11_10" ? "Phase 11.10" : "Isolation Forest",
-      ...combinedMonitorState(detector.outcomes.map((outcome) => outcome.state)),
+      ...(detector.state || combinedMonitorState(detector.outcomes.map((outcome) => outcome.state))),
     }));
     detectorDefinitions.forEach((detector, index) => {
-      const state = combinedMonitorState(detector.outcomes.map((outcome) => outcome.state));
+      const state = detector.state || combinedMonitorState(detector.outcomes.map((outcome) => outcome.state));
       detectorDefinitions[index].state = state;
     });
     const errors = data.errors || [];
@@ -1008,19 +1403,37 @@
     });
     buckets.filter((bucket) => bucket.bucket_state === "EVALUATED").forEach((bucket) => {
       Object.entries(bucket.metrics || {}).forEach(([metric, decisions]) => {
-        ["phase11_10", "isolation_forest"].forEach((key) => {
-          const result = decisions[key];
-          if (result) feed.push({
-            timestamp: result.detection_timestamp_utc || result.window_end_utc,
-            model: result.model,
-            metric,
-            status: result.status,
-            score: result.score,
-            threshold: result.threshold,
-            injectionId: result.injection_id,
-            window: `${result.window_start_utc} – ${result.window_end_utc}`,
-          });
+        const result = decisions.phase11_10;
+        if (result) feed.push({
+          timestamp: result.result_timestamp_utc || result.window_end_utc,
+          processingTimestamp: result.processing_timestamp_utc
+            || result.detection_timestamp_utc,
+          granularity: "bucket-level",
+          model: result.model,
+          metric,
+          status: result.status,
+          score: result.score,
+          threshold: result.threshold,
+          injectionId: result.injection_id,
+          window: `${result.window_start_utc} – ${result.window_end_utc}`,
         });
+      });
+      const combinedResult = bucket.combined_detectors?.isolation_forest
+        || bucket.metrics?.cpu?.isolation_forest;
+      if (combinedResult) feed.push({
+        timestamp: combinedResult.result_timestamp_utc
+          || combinedResult.window_end_utc
+          || bucket.bucket_end_utc,
+        processingTimestamp: combinedResult.processing_timestamp_utc
+          || combinedResult.detection_timestamp_utc,
+        granularity: "bucket-level",
+        model: "ISOLATION FOREST",
+        metric: "COMBINED CPU/RAM/TPS",
+        status: combinedResult.status,
+        score: combinedResult.score,
+        threshold: combinedResult.threshold,
+        injectionId: combinedResult.injection_id,
+        window: `${combinedResult.window_start_utc || bucket.bucket_start_utc} – ${combinedResult.window_end_utc || bucket.bucket_end_utc}`,
       });
     });
     feed.sort((left, right) => String(right.timestamp).localeCompare(String(left.timestamp)));
@@ -1031,7 +1444,10 @@
         const row = document.createElement("p");
         const anomaly = event.status === "HIGH_ANOMALY" || event.status === "LOW_ANOMALY";
         row.className = `monitor-event${anomaly ? " is-anomaly" : ""}`;
-        row.textContent = `${formatMonitorTimestamp(event.timestamp)} · ${event.model} · ${event.metric.toUpperCase()} · ${event.status} · score ${event.score == null ? "unavailable" : formatNumber(event.score, 3)}${event.threshold == null ? "" : ` / threshold ${formatNumber(event.threshold, 3)}`} · injection ${event.injectionId || data.injection_id} · window ${event.window}`;
+        const resultTiming = event.granularity === "bucket-level"
+          ? ` · bucket-level result · processed ${formatMonitorTimestamp(event.processingTimestamp)}`
+          : "";
+        row.textContent = `${formatMonitorTimestamp(event.timestamp)} · ${event.model} · ${event.metric.toUpperCase()} · ${event.status} · score ${event.score == null ? "unavailable" : formatNumber(event.score, 3)}${event.threshold == null ? "" : ` / threshold ${formatNumber(event.threshold, 3)}`}${resultTiming} · injection ${event.injectionId || data.injection_id} · window ${event.window}`;
         return row;
       }));
     }
@@ -1222,6 +1638,7 @@
         : 1;
       if (!telemetryDisconnected) errorNotice.hidden = true;
       renderEvents(events.items);
+      await loadAnomalyGraphs(activeController.signal);
       await loadEarlyWarnings(activeController.signal);
       await loadPhase11_16Evaluation(activeController.signal);
     } catch (error) {
@@ -1291,6 +1708,9 @@
     loadHistory();
   });
   byId("history-days").addEventListener("change", loadHistory);
+  byId("anomaly-graphs-range").addEventListener("change", () => {
+    loadAnomalyGraphs(undefined, true);
+  });
   injectionForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const metricTargets = {};

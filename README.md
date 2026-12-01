@@ -855,6 +855,11 @@ python -m pytest
 
 ## Scope and limitations
 
+- Live Phase 11.18 skips evaluations when the trailing 60-second window crosses
+  a 15-minute slot or session boundary; anomalies in those windows may be
+  missed or detected late.
+- A trailing window can still contain injected samples briefly after an
+  injection ends, so it may continue to flag the anomaly for a short time.
 - Samples are generated locally and are not calibrated against real exchange
   infrastructure.
 - Workload profiles and the historical detector reference are synthetic
