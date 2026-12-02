@@ -1,6 +1,8 @@
 # Ariviti Stock Exchange — PostgreSQL 18 Schema Design
 
-**Status:** Proposed design; not deployed or SQL-validated  
+**Status:** Proposed normalized design; not deployed or SQL-validated. A
+separate one-way Stage 1 SQLite copy utility is documented in
+[`POSTGRESQL_STAGE1_COPY.md`](./POSTGRESQL_STAGE1_COPY.md).
 **Database:** `ariviti_stock_exchange`  
 **Application role:** `ariviti_app`  
 **Schemas:** `operational`, `reference`, `evaluation`
@@ -10,8 +12,9 @@
 This design separates live operational data, approved historical reference data,
 and offline evaluation data. Phase 11.18 Robust Statistical Detection is the only
 active detector. Phase 11.10 and Isolation Forest are not included in the live
-architecture. Existing SQLite databases and benchmark/demo files remain
-untouched archives and are not imported.
+architecture. Existing SQLite databases and benchmark/demo files remain untouched archives;
+the Stage 1 utility can create a separate raw PostgreSQL copy without applying
+this normalized schema.
 
 The source-defined SQLite DDL and Python code were inspected; the SQLite files
 themselves were not queried. Items marked **Verified** below are source facts.
@@ -92,7 +95,8 @@ choices are **PENDING APPROVAL**.
   source, and update time. The Phase 11.18 adapter computes opening,
   active-trading, and closing phases in `Asia/Kolkata`; the calendar table
   itself does not define exceptions or session hours.
-- `requirements.txt` has no PostgreSQL driver or connection-pool dependency.
+- The Stage 1 copy utility uses psycopg; the SQLite-backed application does not
+  use a PostgreSQL driver or connection pool.
 
 ## 2. Conventions and integrity rules
 
