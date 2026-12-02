@@ -26,6 +26,10 @@ from telemetry.postgres_copy import (
     POSTGRES_DSN_ENV,
     _validate_schema_name,
 )
+from telemetry.postgres_mirror import (
+    postgres_mirror_failure_count,
+    write_mirror_mode,
+)
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
@@ -143,6 +147,7 @@ class HealthResponse(BaseModel):
         "DISPOSABLE TEST FIXTURE",
     ]
     simulation_speed: int
+    postgres_mirror_failures: int | None = None
 
 
 class TelemetrySampleResponse(BaseModel):
@@ -1001,6 +1006,7 @@ def create_app(
     postgres_schema = os.environ.get(
         POSTGRES_SCHEMA_ENV, DEFAULT_POSTGRES_SCHEMA
     )
+    mirror_enabled = write_mirror_mode() == "postgres"
     if read_backend == "postgres":
         _validate_schema_name(postgres_schema)
     disposable_fixture_mode = (
@@ -1036,7 +1042,11 @@ def create_app(
     historical_dataset_name = resolved_reference_path.parent.name
     clock = history_clock or (lambda: datetime.now(timezone.utc))
 
-    @app.get("/api/health", response_model=HealthResponse)
+    @app.get(
+        "/api/health",
+        response_model=HealthResponse,
+        response_model_exclude_none=True,
+    )
     def health() -> HealthResponse:
         try:
             if read_backend == "postgres":
@@ -1068,6 +1078,9 @@ def create_app(
                 synthetic_label="NSE_SIM",
                 mode=run_mode,
                 simulation_speed=simulation_speed,
+                postgres_mirror_failures=(
+                    postgres_mirror_failure_count() if mirror_enabled else None
+                ),
             )
         return HealthResponse(
             status="ok",
@@ -1075,6 +1088,9 @@ def create_app(
             synthetic_label="NSE_SIM",
             mode=run_mode,
             simulation_speed=simulation_speed,
+            postgres_mirror_failures=(
+                postgres_mirror_failure_count() if mirror_enabled else None
+            ),
         )
 
     @app.get("/api/telemetry", response_model=TelemetryResponse)

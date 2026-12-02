@@ -138,6 +138,23 @@ pending. The Phase 11.21 validation report identified a pre-existing typo in
 the selected-configuration SHA-256 printed in the Phase 11.19 and 11.20
 reports; those frozen reports are intentionally left unchanged.
 
+An optional Stage 3 write mirror can be enabled with
+`TELEMETRY_WRITE_MIRROR=postgres`; it defaults to `off`. SQLite remains the
+primary database and all reads continue to use SQLite unless the separate
+read-backend setting is explicitly changed. The mirror queues committed SQLite
+changes for a bounded background worker; PostgreSQL failures do not interrupt
+SQLite writes. To repair missed changes, set `TELEMETRY_POSTGRES_DSN` and
+`TELEMETRY_POSTGRES_SCHEMA`, then run:
+
+```powershell
+.\.venv\Scripts\python.exe -m telemetry.postgres_backfill --source .\data\telemetry.db --schema $env:TELEMETRY_POSTGRES_SCHEMA
+.\.venv\Scripts\python.exe -m telemetry.postgres_verify --source .\data\telemetry.db --schema $env:TELEMETRY_POSTGRES_SCHEMA
+```
+
+Backfill upserts the current SQLite snapshot and resets PostgreSQL identity
+sequences. The experimental-shadow and Phase 11.18 live sidecar databases are
+not mirrored.
+
 ## Windows PowerShell setup
 
 Run these commands from the project directory:

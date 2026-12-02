@@ -20,6 +20,7 @@ from telemetry.bucket_scoring import (
     MetricScoringConfig,
     metric_scoring_configs_from_environment,
 )
+from telemetry.postgres_mirror import sqlite_write_connection
 
 SHORT_WINDOW_SECONDS = 5 * 60
 SHORT_MINIMUM_COVERAGE = 0.90
@@ -374,7 +375,7 @@ def persist_short_window_decisions(
     database_path: str, decisions: dict[MetricName, ShortWindowDecision]
 ) -> None:
     """Persist one idempotent result per metric and completed window."""
-    with closing(sqlite3.connect(database_path, timeout=5)) as connection, connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         row = connection.execute(
             "SELECT data_origin FROM telemetry_buckets_15m LIMIT 1"
         ).fetchone()
