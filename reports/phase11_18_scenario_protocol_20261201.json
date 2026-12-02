@@ -1,0 +1,118 @@
+{
+  "protocol_id": "phase11_18_scenario_grid_20261201",
+  "frozen_before_execution": true,
+  "purpose": "Isolated synthetic evaluation of Phase 11.18 rolling-window settings; no production defaults or live behavior changes.",
+  "seeds": {
+    "references": 2026120100,
+    "validation": 2026120101,
+    "test": 2026120102,
+    "previous_holdout_seeds_not_reused": [111018, 211130]
+  },
+  "splits": {
+    "reference_history": {
+      "start": "2026-01-05",
+      "weekdays": 70,
+      "expected_last_date": "2026-04-10",
+      "source": "Existing phase11_18_adaptive_evaluation synthetic history generator; clean buckets only."
+    },
+    "validation": {
+      "start": "2026-04-20",
+      "weekdays": 10,
+      "expected_last_date": "2026-05-01",
+      "target_buckets": 60
+    },
+    "test": {
+      "start": "2026-05-11",
+      "weekdays": 10,
+      "expected_last_date": "2026-05-22",
+      "target_buckets": 60
+    },
+    "reference_policy": "For each target, select the seven latest clean reference buckets strictly earlier than the target date with matching session and 15-minute slot. Validation and test use reference-history buckets only; no target or validation labels/data enter references.",
+    "expected_latest_reference_gap_calendar_days": {
+      "validation": {"minimum": 10, "maximum": 21},
+      "test": {"minimum": 31, "maximum": 42}
+    },
+    "inter_split_gaps": "Five intervening weekdays between reference and validation periods, and five intervening weekdays between validation and test periods."
+  },
+  "scenario_design": {
+    "metrics": ["cpu", "ram", "tps"],
+    "per_metric_event_cases_per_level": [
+      {"type": "spike", "direction": "high", "start_offset_seconds": 300, "duration_seconds": 1},
+      {"type": "sustained_high", "direction": "high", "start_offset_seconds": 300, "duration_seconds": 180},
+      {"type": "sustained_low", "direction": "low", "start_offset_seconds": 300, "duration_seconds": 180},
+      {"type": "gradual_drift_high", "direction": "high", "start_offset_seconds": 300, "duration_seconds": 240, "shape": "linear ramp"},
+      {"type": "gradual_drift_low", "direction": "low", "start_offset_seconds": 300, "duration_seconds": 240, "shape": "linear ramp"},
+      {"type": "short_burst", "direction": "high", "start_offset_seconds": 300, "duration_seconds": 15},
+      {"type": "near_boundary", "direction": "high", "duration_seconds": 30, "start_offset_seconds": 870}
+    ],
+    "levels": {
+      "mild": "3.0 times the per-sample robust scale from the selected references",
+      "strong": "8.0 times the per-sample robust scale from the selected references"
+    },
+    "multi_metric_cases_per_level": [
+      {"metrics_and_directions": {"cpu": "high", "ram": "high"}, "start_offset_seconds": 300, "duration_seconds": 180},
+      {"metrics_and_directions": {"cpu": "low", "tps": "low"}, "start_offset_seconds": 300, "duration_seconds": 180},
+      {"metrics_and_directions": {"ram": "high", "tps": "low"}, "start_offset_seconds": 300, "duration_seconds": 180},
+      {"metrics_and_directions": {"cpu": "high", "ram": "low", "tps": "high"}, "start_offset_seconds": 300, "duration_seconds": 180}
+    ],
+    "unlabelled_normal_cases_per_split": [
+      {"type": "normal_noise", "count": 4},
+      {"type": "brief_harmless_spike", "count": 2, "metrics": ["cpu", "tps"], "start_offset_seconds": 450, "duration_seconds": 3, "amplitude": "1.5 times per-sample robust scale"},
+      {"type": "expected_session_open_load_change", "count": 2, "required_session": "opening", "start_offset_seconds": 0, "duration_seconds": 120, "shape": "positive linear fade to zero", "amplitude": "no greater than 0.75 times per-sample robust scale"},
+      {"type": "expected_session_close_load_change", "count": 2, "required_session": "closing", "start_offset_seconds": 780, "duration_seconds": 120, "shape": "negative linear fade to zero", "amplitude": "no greater than 0.75 times per-sample robust scale"}
+    ],
+    "expected_counts_per_split": {
+      "scenario_buckets": 60,
+      "event_buckets": 50,
+      "labelled_metric_events": 60,
+      "normal_buckets": 10
+    }
+  },
+  "live_mirroring": {
+    "slot_seconds": 900,
+    "stride_seconds": 15,
+    "window_end_offsets": "Use only 15-second-aligned evaluation timestamps within the slot; require the full trailing window to lie within that same session and slot. The first valid timestamp is window_seconds, then every 15 seconds; the final valid timestamp is 885 seconds. Windows that cross a slot/session boundary are skipped.",
+    "per_sample_threshold": 2.5,
+    "references": 7,
+    "scale_floors": {"cpu": 1.0, "ram": 1.0, "tps": 150.0},
+    "adaptive_weekday_matching": false,
+    "adaptive_workload_adjustment": false,
+    "window_score": "Absolute signed robust z-score of target-window mean against the median and scaled MAD of aligned reference-window means, using the existing Phase 11.18 scale floors.",
+    "decision": "HIGH/LOW when the window score meets the candidate threshold and the longest same-direction per-sample run at robust z >= 2.5 meets candidate persistence; otherwise NORMAL."
+  },
+  "grid": {
+    "thresholds": [3.0, 3.5, 4.0, 4.5, 5.0],
+    "window_seconds": [30, 60, 120],
+    "persistence_seconds": [5, 10, 20],
+    "stride_seconds": 15,
+    "candidate_count": 45,
+    "current": {"threshold": 4.0, "window_seconds": 60, "persistence_seconds": 10}
+  },
+  "metrics": {
+    "positive_event": "A labelled event is a true positive when a fired decision for its metric has an evaluation timestamp in [event_start, event_end + 120 seconds]. Each event can contribute at most one TP; an event with no such decision is an FN.",
+    "detection_delay": "First matched fired decision evaluation timestamp minus event start, in seconds; summarize detected events only.",
+    "false_alarm_grace": "For every labelled event and setting, fired decisions through 120 seconds after event end are assigned to that event and excluded from false alarms. Apply identically to all settings.",
+    "false_alarm_episode": "Unmatched fired decisions grouped within the same target bucket and metric when successive evaluation timestamps are no more than 120 seconds apart. Each group is one FP episode; normal cases have no grace intervals.",
+    "precision_recall_f1": "Event-level TP and FN, with FP equal to false alarm episodes.",
+    "false_alarms_per_hour": "False alarm episodes divided by eligible metric-decision exposure hours. Each evaluable 15-second decision opportunity outside event/grace intervals contributes 15 seconds of exposure. Report the aggregate rate and normal-case rates."
+  },
+  "selection": {
+    "eligibility": "Candidate validation false alarms/hour must be no greater than the current 60-second / 4.0 / 10-second setting.",
+    "primary": "Highest validation event-level F1.",
+    "tie_break": "Keep current if it is tied at the highest eligible F1; otherwise choose fewer false alarm episodes, then lower mean detection delay. If still exactly tied, choose the first setting in ascending threshold, window, persistence order."
+  },
+  "execution_order": [
+    "Generate references and validation scenarios only; run all 45 settings on validation.",
+    "Freeze the selected setting and validation evidence in a new selection JSON file.",
+    "Only after the freeze file exists, generate the later test scenarios and evaluate the frozen selected setting and current setting once each on the same test data. If they are identical, run once and reuse the result.",
+    "Do not inspect test outcomes to tune or rerun. Disclose any bug-forced rerun."
+  ],
+  "deliverables": {
+    "protocol": "reports/phase11_18_scenario_protocol_20261201.json",
+    "selection_freeze": "reports/phase11_18_scenario_selection_20261201.json",
+    "validation_intermediate": "reports/phase11_18_scenario_validation_20261201.json",
+    "final_json": "reports/phase11_18_scenario_evaluation_20261201.json",
+    "final_markdown": "reports/phase11_18_scenario_evaluation_20261201.md"
+  },
+  "limitations": ["Synthetic scenarios only; results do not establish production performance."]
+}
