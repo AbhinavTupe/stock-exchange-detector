@@ -4,6 +4,23 @@ Stage 1 adds an explicit, one-way tool for copying an existing SQLite database
 into an isolated PostgreSQL schema. The application remains SQLite-backed; this
 does not change API, worker, detector, dashboard, or defaults.
 
+## Stage 2: API read backend
+
+The API can optionally read the dashboard's health, recent telemetry, and
+anomaly-event endpoints from a Stage 1 copied schema. SQLite remains the
+default. Set `TELEMETRY_READ_BACKEND=postgres` and `TELEMETRY_POSTGRES_DSN`;
+`TELEMETRY_POSTGRES_SCHEMA` selects the copied schema and defaults to
+`stage1_sqlite_copy`. PostgreSQL API transactions are read-only. An unavailable
+or invalid PostgreSQL target returns an API error; the API does not fall back to
+SQLite for these endpoints.
+
+The 15-minute, early-warning, history, experimental, graph, and injection
+endpoints remain SQLite-backed. This includes all worker/detector reads and
+writes, plus the `*.experimental-shadow` and `*.phase11_18-live` sidecars.
+Early-warning requests continue to persist completed short-window decisions in
+SQLite. PostgreSQL support does not change dashboard behavior or SQLite
+defaults.
+
 The existing [`001_initial_schema.sql`](../sql/migrations/001_initial_schema.sql)
 is a proposed normalized PostgreSQL design. Its 27 tables and 18 named indexes
 do not match the live SQLite database's table names or columns, and its
