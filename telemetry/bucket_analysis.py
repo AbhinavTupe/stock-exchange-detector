@@ -22,6 +22,7 @@ from telemetry.bucket_scoring import (
     score_metric_bucket,
     score_cpu_bucket,
 )
+from telemetry.postgres_mirror import sqlite_write_connection
 
 BUCKET_SECONDS = 15 * 60
 EXPECTED_SAMPLES_PER_BUCKET = BUCKET_SECONDS
@@ -215,7 +216,7 @@ def record_market_calendar_day(
         raise ValueError("Saturday and Sunday cannot be marked as trading days.")
     if not source.strip():
         raise ValueError("A non-empty market calendar source is required.")
-    with closing(sqlite3.connect(database_path, timeout=5)) as connection, connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute(
             """
             INSERT INTO market_calendar_dates (
@@ -504,7 +505,7 @@ def persist_bucket_summary(
     database_path: str | Path, summary: BucketSummary
 ) -> None:
     """Persist or refresh a deterministic bucket aggregate idempotently."""
-    with closing(sqlite3.connect(database_path, timeout=5)) as connection, connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute(
             """
             INSERT INTO telemetry_buckets_15m (
@@ -714,7 +715,7 @@ def persist_historical_cpu_baseline(
     database_path: str | Path, baseline: HistoricalBaseline
 ) -> None:
     """Persist a baseline snapshot; repeated processing replaces that snapshot."""
-    with closing(sqlite3.connect(database_path, timeout=5)) as connection, connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute(
             """
             INSERT INTO cpu_bucket_baselines_15m (
@@ -967,7 +968,7 @@ def persist_metric_official_decision(
             ).fetchone()
         consecutive_count = int(previous[0]) + 1 if previous is not None else 1
     duration = consecutive_count * BUCKET_SECONDS
-    with closing(sqlite3.connect(database_path, timeout=5)) as connection, connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute(
             """
             INSERT INTO metric_bucket_decisions_15m (
@@ -1099,7 +1100,7 @@ def persist_official_bucket_decision(
     score: BucketScore,
 ) -> None:
     """Persist one versioned official outcome for the completed target bucket."""
-    with closing(sqlite3.connect(database_path, timeout=5)) as connection, connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute(
             """
             INSERT INTO official_bucket_decisions_15m (

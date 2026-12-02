@@ -16,6 +16,7 @@ from telemetry.detector import (
     ReferenceBaselineState,
 )
 from telemetry.generator import TelemetrySample
+from telemetry.postgres_mirror import sqlite_write_connection
 
 ALERT_RECOVERY_SAMPLES = 3
 MAX_DEMO_INJECTION_SECONDS = 30
@@ -63,7 +64,7 @@ def initialize_simulation_database(
                     )
 
     initialize_database(path)
-    with closing(sqlite3.connect(path)) as connection, connection:
+    with sqlite_write_connection(path) as connection:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS simulation_mode_metadata (
@@ -87,7 +88,7 @@ def initialize_simulation_database(
 def initialize_database(database_path: str | Path) -> None:
     path = Path(database_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as connection, connection:
+    with sqlite_write_connection(path) as connection:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS telemetry_samples (
@@ -651,7 +652,7 @@ def start_demo_injection(
     requested_at = now.isoformat()
     expires_at = (now + timedelta(seconds=duration_seconds)).isoformat()
     injection_id = str(uuid4())
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN IMMEDIATE")
         existing = connection.execute(
@@ -722,7 +723,7 @@ def get_demo_injection_status(database_path: str | Path) -> dict[str, Any] | Non
 
 def poll_demo_injection(database_path: str | Path) -> dict[str, Any] | None:
     now = datetime.now(timezone.utc).isoformat()
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
@@ -774,7 +775,7 @@ def poll_demo_injection(database_path: str | Path) -> dict[str, Any] | None:
 def record_demo_injected_sample(
     database_path: str | Path, injection_id: str, timestamp_utc: str
 ) -> None:
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute(
             """
             UPDATE demo_injection_state
@@ -791,7 +792,7 @@ def record_demo_injected_sample(
 
 def stop_demo_injection(database_path: str | Path) -> dict[str, Any] | None:
     now = datetime.now(timezone.utc).isoformat()
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.execute("BEGIN IMMEDIATE")
         connection.execute(
             """
@@ -851,7 +852,7 @@ def start_metric_demo_injection(
 
     requested_at = datetime.now(timezone.utc).isoformat()
     injection_id = str(uuid4())
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN IMMEDIATE")
         legacy = connection.execute(
@@ -929,7 +930,7 @@ def poll_metric_demo_injection(
         raise ValueError("sample_timestamp must be timezone-aware.")
     sample_time = sample_timestamp.astimezone(timezone.utc)
     sample_text = sample_time.isoformat()
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
@@ -991,7 +992,7 @@ def record_metric_demo_injected_sample(
 ) -> None:
     if sample_interval_seconds <= 0:
         raise ValueError("sample_interval_seconds must be greater than zero.")
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
@@ -1042,7 +1043,7 @@ def record_metric_demo_injected_sample(
 def stop_metric_demo_injection(
     database_path: str | Path,
 ) -> dict[str, Any] | None:
-    with sqlite3.connect(database_path, timeout=5) as connection:
+    with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
         connection.execute("BEGIN IMMEDIATE")
         active = connection.execute(
@@ -1125,7 +1126,7 @@ def seed_detector_state(
         reference_baselines, "calendar_source", "legacy reference state"
     )
     default_timestamp = datetime.now(timezone.utc).isoformat()
-    with sqlite3.connect(database_path) as connection:
+    with sqlite_write_connection(database_path) as connection:
         for context_key, cpu_history in reference_baselines.items():
             ready = bool(
                 readiness.get(
@@ -1360,7 +1361,7 @@ def save_sample_and_detection(
         detection.context_key, []
     )
     configuration = detector.export_configuration()
-    with sqlite3.connect(database_path) as connection:
+    with sqlite_write_connection(database_path) as connection:
         cursor = connection.execute(
             """
             INSERT INTO telemetry_samples (
@@ -1567,7 +1568,7 @@ def save_sample_and_detection(
 
 
 def save_sample(database_path: str | Path, sample: TelemetrySample) -> None:
-    with sqlite3.connect(database_path) as connection:
+    with sqlite_write_connection(database_path) as connection:
         connection.execute(
             """
             INSERT INTO telemetry_samples (

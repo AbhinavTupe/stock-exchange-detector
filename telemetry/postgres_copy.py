@@ -355,6 +355,41 @@ def _copy_table_rows(
     return copied
 
 
+def reset_postgres_sequences(
+    postgres_connection: psycopg.Connection,
+    schema: str,
+    tables: Sequence[Table],
+) -> None:
+    """Set identity sequences after copying rows with their SQLite keys."""
+    with postgres_connection.cursor() as cursor:
+        for table in tables:
+            for column in table.columns:
+                if column.primary_key_order == 0:
+                    continue
+                qualified_table = sql.Identifier(schema, table.name).as_string(
+                    postgres_connection
+                )
+                cursor.execute(
+                    "SELECT pg_get_serial_sequence(%s, %s)",
+                    (qualified_table, column.name),
+                )
+                sequence = cursor.fetchone()[0]
+                if sequence is None:
+                    continue
+                cursor.execute(
+                    sql.SQL("SELECT MAX({}) FROM {}").format(
+                        sql.Identifier(column.name),
+                        sql.Identifier(schema, table.name),
+                    )
+                )
+                maximum = cursor.fetchone()[0]
+                next_value = int(maximum) + 1 if maximum is not None else 1
+                cursor.execute(
+                    "SELECT setval(%s::regclass, %s, false)",
+                    (sequence, next_value),
+                )
+
+
 def copy_database(
     source: str | Path,
     schema: str,
@@ -422,6 +457,9 @@ def copy_database(
                     )
                     for table in copy_order
                 }
+                reset_postgres_sequences(
+                    postgres_connection, schema, copy_order
+                )
                 with postgres_connection.cursor() as cursor:
                     for _, statement in explicit_indexes:
                         cursor.execute(statement)
