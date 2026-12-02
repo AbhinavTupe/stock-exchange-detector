@@ -1,0 +1,965 @@
+{
+  "data": {
+    "dataset_version": "reference_v2",
+    "generated_days": 35,
+    "generated_end_local_inclusive": "2026-07-05",
+    "generated_start_local": "2026-06-01",
+    "generator": "telemetry.reference_dataset.iter_samples",
+    "prediction_cadence_seconds": 15,
+    "sample_interval_seconds": 1,
+    "seed": 734291
+  },
+  "environment": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.4",
+    "python": "3.14.3"
+  },
+  "features": [
+    "lag_mean_15",
+    "lag_mean_30",
+    "lag_mean_60",
+    "lag_mean_300",
+    "rolling_std_60",
+    "phase_opening",
+    "phase_midday",
+    "phase_closing",
+    "phase_weekday_off_session",
+    "phase_weekend",
+    "slot_of_day",
+    "time_of_day_sin",
+    "time_of_day_cos",
+    "weekday",
+    "same_slot_reference_median",
+    "same_slot_reference_mad"
+  ],
+  "protocol": "docs/forecasting_experiment_protocol.md",
+  "protocol_sha256": "adf625531cdcf9fc95bbd32b5df6340e0f297448780be11d8a9feba869db5f67",
+  "splits": {
+    "test": {
+      "end_local_inclusive": "2026-06-28T23:59:59+05:30",
+      "rows_by_metric": {
+        "cpu": 34560,
+        "ram": 34560,
+        "tps": 34560
+      },
+      "start_local_inclusive": "2026-06-23T00:00:00+05:30"
+    },
+    "train": {
+      "end_local_inclusive": "2026-06-14T23:59:59+05:30",
+      "rows_by_metric": {
+        "cpu": 74880,
+        "ram": 74880,
+        "tps": 74880
+      },
+      "start_local_inclusive": "2026-06-01T00:00:00+05:30"
+    },
+    "validation": {
+      "end_local_inclusive": "2026-06-21T23:59:59+05:30",
+      "rows_by_metric": {
+        "cpu": 34560,
+        "ram": 34560,
+        "tps": 34560
+      },
+      "start_local_inclusive": "2026-06-16T00:00:00+05:30"
+    }
+  },
+  "test_policy": "Untouched; test evaluation is performed once after the frozen config is saved.",
+  "validation_metrics": {
+    "cpu": {
+      "by_model": {
+        "lightgbm_quantile": {
+          "count": 34560,
+          "interval_90": {
+            "coverage": 0.8944444444444445,
+            "crossing_count": 0,
+            "mean_width": 2.042877825895515,
+            "ordered_count": 34560
+          },
+          "mae": 0.4684842447798267,
+          "pinball_loss": {
+            "0.05": 0.06807765129536289,
+            "0.50": 0.23424212238991335,
+            "0.95": 0.06597037001118743
+          },
+          "rmse": 1.0173622866030296
+        },
+        "naive_last_value": {
+          "count": 34560,
+          "interval_90": null,
+          "mae": 3.304357744983425,
+          "pinball_loss": {
+            "0.05": 1.666465604265827,
+            "0.50": 1.6521788724917126,
+            "0.95": 1.6378921407175975
+          },
+          "rmse": 4.266521438655438
+        },
+        "rolling_statistics_baseline": {
+          "count": 34560,
+          "interval_90": null,
+          "mae": 0.6835167775849024,
+          "pinball_loss": {
+            "0.05": 0.34211681544503825,
+            "0.50": 0.3417583887924512,
+            "0.95": 0.3413999621398641
+          },
+          "rmse": 1.3379316397037457
+        }
+      },
+      "by_phase": {
+        "lightgbm_quantile": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 0.6323199493661307,
+            "pinball_loss": {
+              "0.05": 0.21245567297207604,
+              "0.50": 0.31615997468306534,
+              "0.95": 0.08410992180232221
+            },
+            "rmse": 0.7880249015670615
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 0.43989287442198227,
+            "pinball_loss": {
+              "0.05": 0.05757007760812435,
+              "0.50": 0.21994643721099114,
+              "0.95": 0.06736542187051696
+            },
+            "rmse": 0.5560077186618103
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 0.6976749396390391,
+            "pinball_loss": {
+              "0.05": 0.1094833200187976,
+              "0.50": 0.3488374698195196,
+              "0.95": 0.10061329691057834
+            },
+            "rmse": 0.8740598074056174
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 0.479919647429977,
+            "pinball_loss": {
+              "0.05": 0.06622857895589744,
+              "0.50": 0.2399598237149885,
+              "0.95": 0.0626698320687327
+            },
+            "rmse": 0.6092191255375039
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 0.4343137484331116,
+            "pinball_loss": {
+              "0.05": 0.060133721495262527,
+              "0.50": 0.2171568742165558,
+              "0.95": 0.06665245902334667
+            },
+            "rmse": 1.5299221530386793
+          }
+        },
+        "naive_last_value": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 3.700849131951083,
+            "pinball_loss": {
+              "0.05": 1.7026279253482572,
+              "0.50": 1.8504245659755414,
+              "0.95": 1.9982212066028255
+            },
+            "rmse": 4.619344122393849
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 3.0177908950606707,
+            "pinball_loss": {
+              "0.05": 1.5564771836451425,
+              "0.50": 1.5088954475303353,
+              "0.95": 1.461313711415528
+            },
+            "rmse": 4.001678005935064
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 3.550153472217869,
+            "pinball_loss": {
+              "0.05": 1.733142048597358,
+              "0.50": 1.7750767361089346,
+              "0.95": 1.8170114236205108
+            },
+            "rmse": 4.517677886330654
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 3.6422907374769986,
+            "pinball_loss": {
+              "0.05": 1.8447358661002329,
+              "0.50": 1.8211453687384993,
+              "0.95": 1.7975548713767657
+            },
+            "rmse": 4.565378366842336
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 2.863557913774922,
+            "pinball_loss": {
+              "0.05": 1.4368390285076025,
+              "0.50": 1.431778956887461,
+              "0.95": 1.4267188852673198
+            },
+            "rmse": 3.836795560964686
+          }
+        },
+        "rolling_statistics_baseline": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 0.7538211805639946,
+            "pinball_loss": {
+              "0.05": 0.16825293402971328,
+              "0.50": 0.3769105902819973,
+              "0.95": 0.5855682465342814
+            },
+            "rmse": 0.9328925046328722
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 0.5851174768479864,
+            "pinball_loss": {
+              "0.05": 0.2926075752332451,
+              "0.50": 0.2925587384239932,
+              "0.95": 0.2925099016147413
+            },
+            "rmse": 0.7260894936279748
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 1.118775000016191,
+            "pinball_loss": {
+              "0.05": 0.5184618749965191,
+              "0.50": 0.5593875000080955,
+              "0.95": 0.6003131250196719
+            },
+            "rmse": 1.406057287855381
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 0.7080632922508522,
+            "pinball_loss": {
+              "0.05": 0.3678971786984272,
+              "0.50": 0.3540316461254261,
+              "0.95": 0.34016611355242493
+            },
+            "rmse": 0.917418608145535
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 0.6510457899343153,
+            "pinball_loss": {
+              "0.05": 0.32601641710813245,
+              "0.50": 0.32552289496715764,
+              "0.95": 0.325029372826183
+            },
+            "rmse": 1.9316945400979424
+          }
+        }
+      },
+      "daily_variation": {
+        "lightgbm_vs_naive_last_value": {
+          "daily_differences": [
+            -3.041007257941588,
+            -3.052035932454253,
+            -3.0786457961585154,
+            -2.9850636839836113,
+            -2.428999073119406,
+            -2.4294892575642146
+          ],
+          "day_block_bootstrap_95pct_ci": [
+            -3.0497438456105663,
+            -2.623759569807939
+          ],
+          "day_to_day_standard_deviation": 0.31644813362712004,
+          "mean_daily_mae_comparator": 3.304357744983425,
+          "mean_daily_mae_difference_lightgbm_minus_comparator": -2.8358735002035984,
+          "mean_daily_mae_lightgbm": 0.46848424477982675,
+          "relative_mae_improvement_percent": 85.82222988745498
+        },
+        "lightgbm_vs_rolling_statistics_baseline": {
+          "daily_differences": [
+            -0.22005974636586312,
+            -0.2075222750482265,
+            -0.21692941884835026,
+            -0.21221967356560673,
+            -0.21754959395308598,
+            -0.21591448904932142
+          ],
+          "day_block_bootstrap_95pct_ci": [
+            -0.21798770055046734,
+            -0.2114388316069373
+          ],
+          "day_to_day_standard_deviation": 0.004478853539956425,
+          "mean_daily_mae_comparator": 0.6835167775849023,
+          "mean_daily_mae_difference_lightgbm_minus_comparator": -0.2150325328050757,
+          "mean_daily_mae_lightgbm": 0.46848424477982675,
+          "relative_mae_improvement_percent": 31.45973001055786
+        }
+      }
+    },
+    "ram": {
+      "by_model": {
+        "lightgbm_quantile": {
+          "count": 34560,
+          "interval_90": {
+            "coverage": 0.8953125,
+            "crossing_count": 0,
+            "mean_width": 1.9403600651656512,
+            "ordered_count": 34560
+          },
+          "mae": 0.4760875766762768,
+          "pinball_loss": {
+            "0.05": 0.06120186522563187,
+            "0.50": 0.2380437883381384,
+            "0.95": 0.06305844069927305
+          },
+          "rmse": 0.6252224193198864
+        },
+        "naive_last_value": {
+          "count": 34560,
+          "interval_90": null,
+          "mae": 3.684612384254845,
+          "pinball_loss": {
+            "0.05": 1.8321695818866948,
+            "0.50": 1.8423061921274224,
+            "0.95": 1.85244280236815
+          },
+          "rmse": 4.655254024794259
+        },
+        "rolling_statistics_baseline": {
+          "count": 34560,
+          "interval_90": null,
+          "mae": 0.6752359809046012,
+          "pinball_loss": {
+            "0.05": 0.3378488302983786,
+            "0.50": 0.3376179904523006,
+            "0.95": 0.33738715060622265
+          },
+          "rmse": 0.9350472319317941
+        }
+      },
+      "by_phase": {
+        "lightgbm_quantile": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 0.4974532116635782,
+            "pinball_loss": {
+              "0.05": 0.06377607208945392,
+              "0.50": 0.2487266058317891,
+              "0.95": 0.06081262952235358
+            },
+            "rmse": 0.8105435809678292
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 0.4704386108223752,
+            "pinball_loss": {
+              "0.05": 0.06250746960168277,
+              "0.50": 0.2352193054111876,
+              "0.95": 0.060874555239780685
+            },
+            "rmse": 0.59037050763014
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 0.49698993965685456,
+            "pinball_loss": {
+              "0.05": 0.0633220880484176,
+              "0.50": 0.24849496982842728,
+              "0.95": 0.06412519794224411
+            },
+            "rmse": 0.614280507062799
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 0.5207591693086838,
+            "pinball_loss": {
+              "0.05": 0.06665340060797523,
+              "0.50": 0.2603795846543419,
+              "0.95": 0.0707454570695728
+            },
+            "rmse": 0.6881919028270372
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 0.40904234083415986,
+            "pinball_loss": {
+              "0.05": 0.05230150299982063,
+              "0.50": 0.20452117041707993,
+              "0.95": 0.05262749796923856
+            },
+            "rmse": 0.5129622018305761
+          }
+        },
+        "naive_last_value": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 3.559987847195317,
+            "pinball_loss": {
+              "0.05": 1.9437076736111814,
+              "0.50": 1.7799939235976585,
+              "0.95": 1.6162801735841361
+            },
+            "rmse": 4.54271817246683
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 3.6262858024601896,
+            "pinball_loss": {
+              "0.05": 1.8023601581784388,
+              "0.50": 1.8131429012300948,
+              "0.95": 1.8239256442817506
+            },
+            "rmse": 4.545015925343542
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 3.653699537033595,
+            "pinball_loss": {
+              "0.05": 1.847345185202286,
+              "0.50": 1.8268497685167975,
+              "0.95": 1.8063543518313085
+            },
+            "rmse": 4.620376911819832
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 4.038991285213491,
+            "pinball_loss": {
+              "0.05": 2.0030425132058123,
+              "0.50": 2.0194956426067456,
+              "0.95": 2.035948772007678
+            },
+            "rmse": 5.072738317895805
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 3.1946168257994665,
+            "pinball_loss": {
+              "0.05": 1.5803552553501643,
+              "0.50": 1.5973084128997332,
+              "0.95": 1.614261570449302
+            },
+            "rmse": 4.0188162913457015
+          }
+        },
+        "rolling_statistics_baseline": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 0.7412005208137242,
+            "pinball_loss": {
+              "0.05": 0.4059862760453849,
+              "0.50": 0.3706002604068621,
+              "0.95": 0.3352142447683394
+            },
+            "rmse": 1.3278587770637627
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 0.6574114583382625,
+            "pinball_loss": {
+              "0.05": 0.32872262153414206,
+              "0.50": 0.32870572916913127,
+              "0.95": 0.3286888368041205
+            },
+            "rmse": 0.8324833511475342
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 0.8771789351384189,
+            "pinball_loss": {
+              "0.05": 0.34797061342136487,
+              "0.50": 0.43858946756920947,
+              "0.95": 0.5292083217170541
+            },
+            "rmse": 1.8584591956298577
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 0.7336553501618069,
+            "pinball_loss": {
+              "0.05": 0.3689534277222242,
+              "0.50": 0.36682767508090347,
+              "0.95": 0.3647019224395826
+            },
+            "rmse": 0.9968791268138741
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 0.5773897135419875,
+            "pinball_loss": {
+              "0.05": 0.28895154297142506,
+              "0.50": 0.28869485677099377,
+              "0.95": 0.28843817057056254
+            },
+            "rmse": 0.728220296157444
+          }
+        }
+      },
+      "daily_variation": {
+        "lightgbm_vs_naive_last_value": {
+          "daily_differences": [
+            -3.45200861122489,
+            -3.4155381093433212,
+            -3.4030711801204605,
+            -3.409381974852125,
+            -2.758171481025679,
+            -2.812977488904934
+          ],
+          "day_block_bootstrap_95pct_ci": [
+            -3.4235399446472257,
+            -2.9822723820371486
+          ],
+          "day_to_day_standard_deviation": 0.3285137934720995,
+          "mean_daily_mae_comparator": 3.684612384254845,
+          "mean_daily_mae_difference_lightgbm_minus_comparator": -3.2085248075785686,
+          "mean_daily_mae_lightgbm": 0.4760875766762767,
+          "relative_mae_improvement_percent": 87.07903228272524
+        },
+        "lightgbm_vs_rolling_statistics_baseline": {
+          "daily_differences": [
+            -0.20749807881661997,
+            -0.2116119229994422,
+            -0.2169056997954112,
+            -0.22217997834281822,
+            -0.1715810585965417,
+            -0.1651136868191137
+          ],
+          "day_block_bootstrap_95pct_ci": [
+            -0.21621030997399315,
+            -0.18188764961098566
+          ],
+          "day_to_day_standard_deviation": 0.024450569941184334,
+          "mean_daily_mae_comparator": 0.6752359809046012,
+          "mean_daily_mae_difference_lightgbm_minus_comparator": -0.1991484042283245,
+          "mean_daily_mae_lightgbm": 0.4760875766762767,
+          "relative_mae_improvement_percent": 29.493156446066315
+        }
+      }
+    },
+    "tps": {
+      "by_model": {
+        "lightgbm_quantile": {
+          "count": 34560,
+          "interval_90": {
+            "coverage": 0.8939236111111111,
+            "crossing_count": 1,
+            "mean_width": 87.38080952191008,
+            "ordered_count": 34559
+          },
+          "mae": 17.305051113416226,
+          "pinball_loss": {
+            "0.05": 2.938247066926249,
+            "0.50": 8.652525556708113,
+            "0.95": 2.606256943352339
+          },
+          "rmse": 77.75591156786973
+        },
+        "naive_last_value": {
+          "count": 34560,
+          "interval_90": null,
+          "mae": 102.99364197530863,
+          "pinball_loss": {
+            "0.05": 51.32115215084877,
+            "0.50": 51.49682098765432,
+            "0.95": 51.672489824459866
+          },
+          "rmse": 219.87628164588494
+        },
+        "rolling_statistics_baseline": {
+          "count": 34560,
+          "interval_90": null,
+          "mae": 27.618058931327166,
+          "pinball_loss": {
+            "0.05": 13.814826123649691,
+            "0.50": 13.809029465663583,
+            "0.95": 13.803232807677471
+          },
+          "rmse": 104.6454956218682
+        }
+      },
+      "by_phase": {
+        "lightgbm_quantile": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 88.63944624081475,
+            "pinball_loss": {
+              "0.05": 25.741649506125164,
+              "0.50": 44.319723120407374,
+              "0.95": 11.416488022280054
+            },
+            "rmse": 111.40996267577168
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 47.01749366612354,
+            "pinball_loss": {
+              "0.05": 6.3919464218803315,
+              "0.50": 23.50874683306177,
+              "0.95": 6.999031539951926
+            },
+            "rmse": 59.393033642903404
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 81.98877963167278,
+            "pinball_loss": {
+              "0.05": 11.842660246887878,
+              "0.50": 40.99438981583639,
+              "0.95": 11.034278472290818
+            },
+            "rmse": 103.90919592049323
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 10.246971103535634,
+            "pinball_loss": {
+              "0.05": 1.7026083233204574,
+              "0.50": 5.123485551767817,
+              "0.95": 1.3783657275638195
+            },
+            "rmse": 15.146752931777627
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 6.615695877758437,
+            "pinball_loss": {
+              "0.05": 1.014016090054523,
+              "0.50": 3.3078479388792186,
+              "0.95": 1.5142849575120465
+            },
+            "rmse": 121.51788259086355
+          }
+        },
+        "naive_last_value": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 475.92366319444443,
+            "pinball_loss": {
+              "0.05": 218.7880894097222,
+              "0.50": 237.96183159722221,
+              "0.95": 257.1355737847222
+            },
+            "rmse": 603.5671800031126
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 326.2358834876543,
+            "pinball_loss": {
+              "0.05": 166.92880111882715,
+              "0.50": 163.11794174382715,
+              "0.95": 159.3070823688272
+            },
+            "rmse": 426.8762270862016
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 429.3316898148148,
+            "pinball_loss": {
+              "0.05": 194.58031365740737,
+              "0.50": 214.6658449074074,
+              "0.95": 234.75137615740744
+            },
+            "rmse": 541.6604061393905
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 70.40904929577465,
+            "pinball_loss": {
+              "0.05": 35.906863556338024,
+              "0.50": 35.204524647887325,
+              "0.95": 34.50218573943662
+            },
+            "rmse": 89.054717445525
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 16.002214988425926,
+            "pinball_loss": {
+              "0.05": 7.859309968171296,
+              "0.50": 8.001107494212963,
+              "0.95": 8.14290502025463
+            },
+            "rmse": 127.58164780844587
+          }
+        },
+        "rolling_statistics_baseline": {
+          "closing": {
+            "count": 960,
+            "interval_90": null,
+            "mae": 98.97190972222221,
+            "pinball_loss": {
+              "0.05": 23.754423611111115,
+              "0.50": 49.485954861111104,
+              "0.95": 75.2174861111111
+            },
+            "rmse": 124.61486529615068
+          },
+          "midday": {
+            "count": 4320,
+            "interval_90": null,
+            "mae": 61.93034722222222,
+            "pinball_loss": {
+              "0.05": 30.976697916666673,
+              "0.50": 30.96517361111111,
+              "0.95": 30.953649305555558
+            },
+            "rmse": 77.8562766309062
+          },
+          "opening": {
+            "count": 720,
+            "interval_90": null,
+            "mae": 139.9558564814815,
+            "pinball_loss": {
+              "0.05": 57.57541782407407,
+              "0.50": 69.97792824074075,
+              "0.95": 82.38043865740741
+            },
+            "rmse": 187.35387723145044
+          },
+          "weekday_off_session": {
+            "count": 17040,
+            "interval_90": null,
+            "mae": 19.55498435054773,
+            "pinball_loss": {
+              "0.05": 11.755035309076682,
+              "0.50": 9.777492175273865,
+              "0.95": 7.7999490414710495
+            },
+            "rmse": 44.21219551508333
+          },
+          "weekend": {
+            "count": 11520,
+            "interval_90": null,
+            "mae": 13.710315393518517,
+            "pinball_loss": {
+              "0.05": 6.862561342592593,
+              "0.50": 6.8551576967592585,
+              "0.95": 6.847754050925927
+            },
+            "rmse": 155.5624344737076
+          }
+        }
+      },
+      "daily_variation": {
+        "lightgbm_vs_naive_last_value": {
+          "daily_differences": [
+            -127.77511059435386,
+            -118.45190894954553,
+            -124.86509948333254,
+            -124.26638792278763,
+            -9.696334888407359,
+            -9.076703332927615
+          ],
+          "day_block_bootstrap_95pct_ci": [
+            -124.56666757786019,
+            -45.74164905696017
+          ],
+          "day_to_day_standard_deviation": 59.181009940404735,
+          "mean_daily_mae_comparator": 102.99364197530865,
+          "mean_daily_mae_difference_lightgbm_minus_comparator": -85.68859086189242,
+          "mean_daily_mae_lightgbm": 17.305051113416223,
+          "relative_mae_improvement_percent": 83.1979423374844
+        },
+        "lightgbm_vs_rolling_statistics_baseline": {
+          "daily_differences": [
+            -11.965177145279803,
+            -11.76516994491589,
+            -12.177868580554762,
+            -11.780592205195006,
+            -7.454546693962914,
+            -6.734692337557244
+          ],
+          "day_block_bootstrap_95pct_ci": [
+            -11.941211443615872,
+            -8.548773175246778
+          ],
+          "day_to_day_standard_deviation": 2.5077914427366395,
+          "mean_daily_mae_comparator": 27.61805893132716,
+          "mean_daily_mae_difference_lightgbm_minus_comparator": -10.313007817910934,
+          "mean_daily_mae_lightgbm": 17.305051113416223,
+          "relative_mae_improvement_percent": 37.3415374467642
+        }
+      }
+    }
+  },
+  "validation_tuning": {
+    "grid_results": [
+      {
+        "config": {
+          "learning_rate": 0.03,
+          "min_child_samples": 10,
+          "n_estimators": 100,
+          "num_leaves": 7
+        },
+        "normalized_validation_pinball": 0.09183142254691419,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.04874912679125083,
+          "ram": 0.03232878423182913,
+          "tps": 0.19441635661766266
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.03,
+          "min_child_samples": 10,
+          "n_estimators": 250,
+          "num_leaves": 7
+        },
+        "normalized_validation_pinball": 0.024822296774773822,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.014488296852382006,
+          "ram": 0.019357598094161883,
+          "tps": 0.04062099537777758
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.07,
+          "min_child_samples": 10,
+          "n_estimators": 100,
+          "num_leaves": 7
+        },
+        "normalized_validation_pinball": 0.026146450816787164,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.01555662176390703,
+          "ram": 0.019407945595949435,
+          "tps": 0.04347478509050503
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.07,
+          "min_child_samples": 10,
+          "n_estimators": 250,
+          "num_leaves": 7
+        },
+        "normalized_validation_pinball": 0.01873603895159263,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.011614744708714283,
+          "ram": 0.019294274912020012,
+          "tps": 0.025299097234043593
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.03,
+          "min_child_samples": 10,
+          "n_estimators": 100,
+          "num_leaves": 15
+        },
+        "normalized_validation_pinball": 0.08586435590434112,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.045958047992852746,
+          "ram": 0.031292519318148186,
+          "tps": 0.18034250040202246
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.03,
+          "min_child_samples": 10,
+          "n_estimators": 250,
+          "num_leaves": 15
+        },
+        "normalized_validation_pinball": 0.023635503934969142,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.013787117191170033,
+          "ram": 0.019348067372150127,
+          "tps": 0.03777132724158726
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.07,
+          "min_child_samples": 10,
+          "n_estimators": 100,
+          "num_leaves": 15
+        },
+        "normalized_validation_pinball": 0.025074591705706802,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.014607358100221153,
+          "ram": 0.019388458957878357,
+          "tps": 0.041227958059020894
+        }
+      },
+      {
+        "config": {
+          "learning_rate": 0.07,
+          "min_child_samples": 10,
+          "n_estimators": 250,
+          "num_leaves": 15
+        },
+        "normalized_validation_pinball": 0.017877536203098537,
+        "normalized_validation_pinball_by_metric": {
+          "cpu": 0.01124498553334259,
+          "ram": 0.01932739475306388,
+          "tps": 0.02306022832288914
+        }
+      }
+    ],
+    "selected": {
+      "config": {
+        "learning_rate": 0.07,
+        "min_child_samples": 10,
+        "n_estimators": 250,
+        "num_leaves": 15
+      },
+      "normalized_validation_pinball": 0.017877536203098537,
+      "normalized_validation_pinball_by_metric": {
+        "cpu": 0.01124498553334259,
+        "ram": 0.01932739475306388,
+        "tps": 0.02306022832288914
+      }
+    },
+    "selection_score": "mean per-metric pinball / training-target IQR; equally averaged across metrics and quantiles"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "lightgbm_seed": 734295,
+  "protocol_sha256": "adf625531cdcf9fc95bbd32b5df6340e0f297448780be11d8a9feba869db5f67",
+  "saved_before_test": true,
+  "selected_config": {
+    "learning_rate": 0.07,
+    "min_child_samples": 10,
+    "n_estimators": 250,
+    "num_leaves": 15
+  },
+  "selected_validation_score": 0.017877536203098537,
+  "selection_rule": "mean per-metric pinball / training-target IQR; equally averaged across metrics and quantiles"
+}
