@@ -5,7 +5,19 @@ from datetime import time
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
+
+PROFILE_PATH_ENV = "TELEMETRY_PROFILE_FILE"
+DEFAULT_PROFILE_PATH = ".env.postgres"
+
+
+def _load_profile() -> None:
+    process_environment = set(os.environ)
+    load_dotenv()
+    profile_path = os.environ.get(PROFILE_PATH_ENV, DEFAULT_PROFILE_PATH)
+    for name, value in dotenv_values(profile_path).items():
+        if value is not None and name not in process_environment:
+            os.environ[name] = value
 
 
 @dataclass(frozen=True)
@@ -60,7 +72,7 @@ def parse_market_sessions(value: str) -> tuple[SessionWindow, ...]:
 
 
 def load_config() -> WorkerConfig:
-    load_dotenv()
+    _load_profile()
     try:
         interval = float(os.getenv("SAMPLE_INTERVAL_SECONDS", "1"))
     except ValueError as error:

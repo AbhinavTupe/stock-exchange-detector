@@ -133,10 +133,10 @@ the CSV writer refuses to overwrite an existing output. Keep new results in a
 new file under `reports\` and do not replace any frozen report or database.
 
 The application currently persists telemetry and decisions in SQLite.
-PostgreSQL integration/cutover and application-level forecasting remain
-pending. The Phase 11.21 validation report identified a pre-existing typo in
-the selected-configuration SHA-256 printed in the Phase 11.19 and 11.20
-reports; those frozen reports are intentionally left unchanged.
+Application-level forecasting remains pending. The Phase 11.21 validation
+report identified a pre-existing typo in the selected-configuration SHA-256
+printed in the Phase 11.19 and 11.20 reports; those frozen reports are
+intentionally left unchanged.
 
 An optional Stage 3 write mirror can be enabled with
 `TELEMETRY_WRITE_MIRROR=postgres`; it defaults to `off`. SQLite remains the
@@ -154,6 +154,9 @@ SQLite writes. To repair missed changes, set `TELEMETRY_POSTGRES_DSN` and
 Backfill upserts the current SQLite snapshot and resets PostgreSQL identity
 sequences. The experimental-shadow and Phase 11.18 live sidecar databases are
 not mirrored.
+
+See [docs/POSTGRESQL_CUTOVER.md](docs/POSTGRESQL_CUTOVER.md) for readiness,
+enable, restart-based rollback, and cutover limitations.
 
 ## Windows PowerShell setup
 
