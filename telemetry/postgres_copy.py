@@ -291,11 +291,19 @@ def _require_dsn(dsn: str | None) -> str:
 
 
 def _validate_schema_name(schema: str) -> None:
-    if not schema or "\x00" in schema:
-        raise ValueError("A valid PostgreSQL schema name is required.")
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema) is None:
+        raise ValueError(
+            "PostgreSQL schema names must be simple identifiers "
+            "containing only ASCII letters, digits, and underscores."
+        )
     if len(schema.encode("utf-8")) > 63:
         raise ValueError("PostgreSQL schema names cannot exceed 63 UTF-8 bytes.")
-    if schema in {"pg_catalog", "information_schema"}:
+    normalized = schema.lower()
+    if (
+        normalized == "public"
+        or normalized.startswith("pg_")
+        or normalized == "information_schema"
+    ):
         raise ValueError(f"Refusing to use protected PostgreSQL schema {schema!r}.")
 
 

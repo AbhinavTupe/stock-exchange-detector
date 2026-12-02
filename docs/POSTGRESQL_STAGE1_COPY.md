@@ -33,6 +33,10 @@ and sidecars to a temporary directory and performs any recovery there; the
 original database and sidecars are never modified. Copying is batched and
 transactional.
 
+Before allowing writes to a copied database, reset its identity/sequence
+counters (Stage 3). Run verification only against a stopped source database or
+a copy of it.
+
 An existing non-empty destination schema is refused. `--replace` on the copy
 command drops and recreates only the selected schema and is destructive; use a
 dedicated throwaway schema. Verification checks table/column/type inventories,

@@ -13,6 +13,7 @@ from telemetry.postgres_copy import (
     POSTGRES_DSN_ENV,
     _postgres_create_table,
     _load_tables,
+    _validate_schema_name,
     copy_database,
     open_sqlite_source,
 )
@@ -103,6 +104,16 @@ def test_multiset_checksum_is_order_independent_and_detects_value_changes():
 
     assert first.hexdigest() == second.hexdigest()
     assert first.hexdigest() != changed.hexdigest()
+
+
+@pytest.mark.parametrize("schema", ["public", "pg_x", "a-b", ""])
+def test_schema_name_validation_rejects_unsafe_names(schema):
+    with pytest.raises(ValueError):
+        _validate_schema_name(schema)
+
+
+def test_schema_name_validation_accepts_stage1_identifier():
+    _validate_schema_name("stage1_sqlite_copy")
 
 
 @pytest.mark.skipif(
