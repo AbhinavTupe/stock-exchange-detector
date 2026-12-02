@@ -13,10 +13,19 @@ from typing import Any, Callable, Iterator, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row
+
 from telemetry.config import load_config
 from telemetry.experimental_shadow import read_shadow_results
 from telemetry.phase11_21_injection_monitor import build_injection_monitor
 from telemetry.phase11_18_live import live_database_path, read_live_results
+from telemetry.postgres_copy import (
+    DEFAULT_SCHEMA as DEFAULT_POSTGRES_SCHEMA,
+    POSTGRES_DSN_ENV,
+    _validate_schema_name,
+)
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
@@ -41,6 +50,8 @@ from telemetry.short_window import process_completed_short_windows
 MAX_QUERY_LIMIT = 500
 MAX_PHASE11_18_GRAPH_HOURS = 168
 PHASE11_18_EVALUATIONS_PER_MINUTE = 4
+READ_BACKEND_ENV = "TELEMETRY_READ_BACKEND"
+POSTGRES_SCHEMA_ENV = "TELEMETRY_POSTGRES_SCHEMA"
 INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
 TELEMETRY_COLUMNS = {
     "timestamp_utc",
@@ -563,6 +574,71 @@ def _require_columns(
     return columns
 
 
+@contextmanager
+def _postgres_readonly_connection(
+    dsn: str | None, schema: str
+) -> Iterator[psycopg.Connection]:
+    if not dsn or not dsn.strip():
+        raise HTTPException(
+            status_code=503,
+            detail=f"PostgreSQL read backend requires {POSTGRES_DSN_ENV}.",
+        )
+
+    connection: psycopg.Connection | None = None
+    try:
+        connection = psycopg.connect(dsn, row_factory=dict_row)
+        with connection.transaction():
+            connection.execute("SET TRANSACTION READ ONLY")
+            connection.execute(
+                sql.SQL("SET LOCAL search_path TO {}, pg_catalog").format(
+                    sql.Identifier(schema)
+                )
+            )
+            yield connection
+    except psycopg.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="PostgreSQL telemetry database could not be read.",
+        ) from None
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def _postgres_table_columns(
+    connection: psycopg.Connection, schema: str, table: str
+) -> set[str]:
+    rows = connection.execute(
+        """
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = %s
+        """,
+        (schema, table),
+    ).fetchall()
+    if not rows:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Telemetry database is missing the required {table} table.",
+        )
+    return {row["column_name"] for row in rows}
+
+
+def _require_postgres_columns(
+    connection: psycopg.Connection,
+    schema: str,
+    table: str,
+    required: set[str],
+) -> set[str]:
+    columns = _postgres_table_columns(connection, schema, table)
+    if not required.issubset(columns):
+        raise HTTPException(
+            status_code=503,
+            detail=f"Telemetry database has an unsupported {table} schema.",
+        )
+    return columns
+
+
 def _utc_datetime(value: str) -> datetime:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
@@ -918,6 +994,15 @@ def create_app(
         else Path(config.active_database_path)
     )
     simulation_speed = config.simulation_speed
+    read_backend = os.environ.get(READ_BACKEND_ENV, "sqlite").strip().lower()
+    if read_backend not in {"sqlite", "postgres"}:
+        raise ValueError(f"{READ_BACKEND_ENV} must be 'sqlite' or 'postgres'.")
+    postgres_dsn = os.environ.get(POSTGRES_DSN_ENV)
+    postgres_schema = os.environ.get(
+        POSTGRES_SCHEMA_ENV, DEFAULT_POSTGRES_SCHEMA
+    )
+    if read_backend == "postgres":
+        _validate_schema_name(postgres_schema)
     disposable_fixture_mode = (
         os.environ.get("PHASE11_14_DISPOSABLE_FIXTURE", "").strip() == "1"
     )
@@ -954,10 +1039,29 @@ def create_app(
     @app.get("/api/health", response_model=HealthResponse)
     def health() -> HealthResponse:
         try:
-            with _readonly_connection(resolved_database_path) as connection:
-                _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
-                _require_columns(connection, "anomaly_events", ANOMALY_COLUMNS)
+            if read_backend == "postgres":
+                with _postgres_readonly_connection(
+                    postgres_dsn, postgres_schema
+                ) as connection:
+                    _require_postgres_columns(
+                        connection,
+                        postgres_schema,
+                        "telemetry_samples",
+                        TELEMETRY_COLUMNS,
+                    )
+                    _require_postgres_columns(
+                        connection,
+                        postgres_schema,
+                        "anomaly_events",
+                        ANOMALY_COLUMNS,
+                    )
+            else:
+                with _readonly_connection(resolved_database_path) as connection:
+                    _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
+                    _require_columns(connection, "anomaly_events", ANOMALY_COLUMNS)
         except HTTPException:
+            if read_backend == "postgres":
+                raise
             return HealthResponse(
                 status="degraded",
                 database_available=False,
@@ -977,19 +1081,41 @@ def create_app(
     def recent_telemetry(
         limit: int = Query(default=100, ge=1, le=MAX_QUERY_LIMIT),
     ) -> TelemetryResponse:
-        with _readonly_connection(resolved_database_path) as connection:
-            _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
-            rows = connection.execute(
-                """
-                SELECT timestamp_utc, source_label, cpu_utilization_pct,
-                       ram_utilization_pct, transaction_throughput_tps,
-                       workload_context_json
-                FROM telemetry_samples
-                ORDER BY timestamp_utc DESC
-                LIMIT ?
-                """,
-                (limit,),
-            ).fetchall()
+        if read_backend == "postgres":
+            with _postgres_readonly_connection(
+                postgres_dsn, postgres_schema
+            ) as connection:
+                _require_postgres_columns(
+                    connection,
+                    postgres_schema,
+                    "telemetry_samples",
+                    TELEMETRY_COLUMNS,
+                )
+                rows = connection.execute(
+                    """
+                    SELECT timestamp_utc, source_label, cpu_utilization_pct,
+                           ram_utilization_pct, transaction_throughput_tps,
+                           workload_context_json
+                    FROM telemetry_samples
+                    ORDER BY timestamp_utc DESC
+                    LIMIT %s
+                    """,
+                    (limit,),
+                ).fetchall()
+        else:
+            with _readonly_connection(resolved_database_path) as connection:
+                _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
+                rows = connection.execute(
+                    """
+                    SELECT timestamp_utc, source_label, cpu_utilization_pct,
+                           ram_utilization_pct, transaction_throughput_tps,
+                           workload_context_json
+                    FROM telemetry_samples
+                    ORDER BY timestamp_utc DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
         items = [
             TelemetrySampleResponse(
                 timestamp_utc=row["timestamp_utc"],
@@ -1590,38 +1716,79 @@ def create_app(
     def recent_anomaly_events(
         limit: int = Query(default=100, ge=1, le=MAX_QUERY_LIMIT),
     ) -> AnomalyEventsResponse:
-        with _readonly_connection(resolved_database_path) as connection:
-            columns = _require_columns(connection, "anomaly_events", ANOMALY_COLUMNS)
-            optional_fields = {
-                name: name if name in columns else f"NULL AS {name}"
-                for name in (
-                    "last_timestamp_utc",
-                    "closed_at_utc",
-                    "workload_context_key",
-                    "sample_count",
-                    "max_anomaly_score",
+        if read_backend == "postgres":
+            with _postgres_readonly_connection(
+                postgres_dsn, postgres_schema
+            ) as connection:
+                columns = _require_postgres_columns(
+                    connection,
+                    postgres_schema,
+                    "anomaly_events",
+                    ANOMALY_COLUMNS,
                 )
-            }
-            order_column = (
-                "last_timestamp_utc"
-                if "last_timestamp_utc" in columns
-                else "timestamp_utc"
-            )
-            rows = connection.execute(
-                f"""
-                SELECT timestamp_utc, host_label, source_label, actual_cpu_pct,
-                       expected_cpu_pct, dynamic_threshold_pct, anomaly_score,
-                       severity, explanation, {optional_fields['last_timestamp_utc']},
-                       {optional_fields['closed_at_utc']},
-                       {optional_fields['workload_context_key']},
-                       {optional_fields['sample_count']},
-                       {optional_fields['max_anomaly_score']}
-                FROM anomaly_events
-                ORDER BY {order_column} DESC
-                LIMIT ?
-                """,
-                (limit,),
-            ).fetchall()
+                optional_fields = {
+                    name: name if name in columns else f"NULL AS {name}"
+                    for name in (
+                        "last_timestamp_utc",
+                        "closed_at_utc",
+                        "workload_context_key",
+                        "sample_count",
+                        "max_anomaly_score",
+                    )
+                }
+                order_column = (
+                    "last_timestamp_utc"
+                    if "last_timestamp_utc" in columns
+                    else "timestamp_utc"
+                )
+                rows = connection.execute(
+                    f"""
+                    SELECT timestamp_utc, host_label, source_label, actual_cpu_pct,
+                           expected_cpu_pct, dynamic_threshold_pct, anomaly_score,
+                           severity, explanation, {optional_fields['last_timestamp_utc']},
+                           {optional_fields['closed_at_utc']},
+                           {optional_fields['workload_context_key']},
+                           {optional_fields['sample_count']},
+                           {optional_fields['max_anomaly_score']}
+                    FROM anomaly_events
+                    ORDER BY {order_column} DESC
+                    LIMIT %s
+                    """,
+                    (limit,),
+                ).fetchall()
+        else:
+            with _readonly_connection(resolved_database_path) as connection:
+                columns = _require_columns(connection, "anomaly_events", ANOMALY_COLUMNS)
+                optional_fields = {
+                    name: name if name in columns else f"NULL AS {name}"
+                    for name in (
+                        "last_timestamp_utc",
+                        "closed_at_utc",
+                        "workload_context_key",
+                        "sample_count",
+                        "max_anomaly_score",
+                    )
+                }
+                order_column = (
+                    "last_timestamp_utc"
+                    if "last_timestamp_utc" in columns
+                    else "timestamp_utc"
+                )
+                rows = connection.execute(
+                    f"""
+                    SELECT timestamp_utc, host_label, source_label, actual_cpu_pct,
+                           expected_cpu_pct, dynamic_threshold_pct, anomaly_score,
+                           severity, explanation, {optional_fields['last_timestamp_utc']},
+                           {optional_fields['closed_at_utc']},
+                           {optional_fields['workload_context_key']},
+                           {optional_fields['sample_count']},
+                           {optional_fields['max_anomaly_score']}
+                    FROM anomaly_events
+                    ORDER BY {order_column} DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
 
         items = [
             AnomalyEventResponse(

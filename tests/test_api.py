@@ -1,12 +1,21 @@
 import json
+import os
 import sqlite3
+import uuid
 from datetime import datetime, timedelta
 
+import psycopg
+from psycopg import sql
+import pytest
 from fastapi.testclient import TestClient
 
 from telemetry.api import create_app
 from telemetry.phase11_18_live import live_database_path
+from telemetry.postgres_copy import DEFAULT_SCHEMA, POSTGRES_DSN_ENV, copy_database
 from telemetry.storage import initialize_database
+
+READ_BACKEND_ENV = "TELEMETRY_READ_BACKEND"
+POSTGRES_SCHEMA_ENV = "TELEMETRY_POSTGRES_SCHEMA"
 
 
 def _insert_sample(
@@ -120,6 +129,114 @@ def test_reads_recent_telemetry_and_persisted_anomaly_events(
             }
         ],
     }
+
+
+def test_default_backend_remains_sqlite_without_backend_environment(
+    tmp_path, monkeypatch
+) -> None:
+    for name in (
+        READ_BACKEND_ENV,
+        POSTGRES_DSN_ENV,
+        POSTGRES_SCHEMA_ENV,
+    ):
+        monkeypatch.delenv(name, raising=False)
+    database_path = tmp_path / "default-backend.db"
+    initialize_database(database_path)
+    _insert_sample(database_path, "2026-10-28T12:00:00+00:00")
+
+    with _client(database_path) as client:
+        response = client.get("/api/telemetry")
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["timestamp_utc"] == (
+        "2026-10-28T12:00:00+00:00"
+    )
+
+
+def test_postgres_backend_without_dsn_returns_clear_error_without_fallback(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setenv(READ_BACKEND_ENV, "postgres")
+    monkeypatch.delenv(POSTGRES_DSN_ENV, raising=False)
+    database_path = tmp_path / "no-fallback.db"
+    initialize_database(database_path)
+
+    with _client(database_path) as client:
+        response = client.get("/api/telemetry")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        f"PostgreSQL read backend requires {POSTGRES_DSN_ENV}."
+    )
+
+
+def test_postgres_connection_errors_do_not_reach_api_response(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setenv(READ_BACKEND_ENV, "postgres")
+    monkeypatch.setenv(POSTGRES_DSN_ENV, "unit-test-dsn-marker")
+
+    def fail_connection(*args, **kwargs):
+        raise psycopg.OperationalError("unit-test-dsn-marker")
+
+    monkeypatch.setattr("telemetry.api.psycopg.connect", fail_connection)
+    database_path = tmp_path / "postgres-error.db"
+    initialize_database(database_path)
+
+    with _client(database_path) as client:
+        response = client.get("/api/telemetry")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "PostgreSQL telemetry database could not be read."
+    )
+    assert "unit-test-dsn-marker" not in response.text
+
+
+@pytest.mark.skipif(
+    not os.environ.get(POSTGRES_DSN_ENV),
+    reason=f"PostgreSQL integration test needs {POSTGRES_DSN_ENV}",
+)
+@pytest.mark.parametrize(
+    ("endpoint", "params"),
+    (
+        ("/api/health", None),
+        ("/api/telemetry", {"limit": 1}),
+        ("/api/anomaly-events", {"limit": 1}),
+    ),
+)
+def test_postgres_dashboard_reads_match_sqlite(
+    tmp_path, monkeypatch, endpoint, params
+) -> None:
+    database_path = tmp_path / "postgres-parity.db"
+    initialize_database(database_path)
+    _insert_sample(database_path, "2026-10-28T12:00:00+00:00")
+    _insert_event(database_path, "2026-10-28T12:00:00+00:00")
+
+    schema = f"stage2_test_{uuid.uuid4().hex[:16]}"
+    dsn = os.environ[POSTGRES_DSN_ENV]
+    copy_database(database_path, schema, dsn)
+    try:
+        monkeypatch.setenv(READ_BACKEND_ENV, "postgres")
+        monkeypatch.setenv(POSTGRES_SCHEMA_ENV, schema)
+        with _client(database_path) as postgres_client:
+            postgres_response = postgres_client.get(endpoint, params=params)
+
+        monkeypatch.setenv(READ_BACKEND_ENV, "sqlite")
+        monkeypatch.setenv(POSTGRES_SCHEMA_ENV, DEFAULT_SCHEMA)
+        with _client(database_path) as sqlite_client:
+            sqlite_response = sqlite_client.get(endpoint, params=params)
+
+        assert postgres_response.status_code == 200
+        assert sqlite_response.status_code == 200
+        assert postgres_response.json() == sqlite_response.json()
+    finally:
+        with psycopg.connect(dsn) as connection:
+            connection.execute(
+                sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
+                    sql.Identifier(schema)
+                )
+            )
 
 
 def test_empty_tables_return_empty_results(tmp_path) -> None:
