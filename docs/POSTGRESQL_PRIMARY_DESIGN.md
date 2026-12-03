@@ -2,26 +2,29 @@
 
 ## Scope and defaults
 
-This design adds an opt-in write mode for the application's existing
-SQLite-derived layout, not the separate 27-table normalized proposal in
-`POSTGRESQL_SCHEMA_DESIGN.md`. The app has 15 runtime tables from
-`telemetry.storage.initialize_database`; accelerated simulation adds the
-app-managed `simulation_mode_metadata` table, yielding the 16-table layout.
+This design adds opt-in PostgreSQL write-through for the application's
+existing SQLite-derived layout, not the separate 27-table normalized proposal
+in `POSTGRESQL_SCHEMA_DESIGN.md`. SQLite remains authoritative: the app commits
+to SQLite first, then queues PostgreSQL writes asynchronously. The app has 15
+runtime tables from `telemetry.storage.initialize_database`; accelerated
+simulation adds the app-managed `simulation_mode_metadata` table, yielding
+the 16-table layout.
 Copy and backfill operate on the tables actually present in the selected
 SQLite file.
 
-`TELEMETRY_WRITE_BACKEND` accepts `sqlite` (default) or `postgres`. Existing
-defaults remain `TELEMETRY_READ_BACKEND=sqlite` and
+`TELEMETRY_WRITE_BACKEND` accepts `sqlite` (default) or `postgres`, but
+selecting `postgres` does not make PostgreSQL authoritative. Existing defaults
+remain `TELEMETRY_READ_BACKEND=sqlite` and
 `TELEMETRY_WRITE_MIRROR=off`. PostgreSQL reads continue to use the existing
 read backend.
 
 ## Write path
 
-All writes already flow through `sqlite_write_connection`. SQLite remains the
-durable fallback copy and commits the application's logical transaction first.
-In PostgreSQL write mode, the changed tables from that same transaction are
-queued without waiting for PostgreSQL. The bounded background writer upserts
-their current SQLite rows together in one PostgreSQL transaction, preserving
+All writes already flow through `sqlite_write_connection`. SQLite remains
+authoritative and commits the application's logical transaction first.
+When PostgreSQL write-through is enabled, the changed tables from that same
+transaction are queued without waiting for PostgreSQL. The bounded background
+writer upserts their current SQLite rows together in one PostgreSQL transaction, preserving
 atomicity between related writes such as a sample and its alert state. Existing
 copy, upsert, and backfill logic is reused; no 27-table migration is applied.
 
