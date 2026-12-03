@@ -38,10 +38,12 @@ dependencies installed, use the existing presentation launcher:
 It creates a new timestamped SQLite database, starts the worker and API, checks
 readiness, and opens the dashboard at `http://127.0.0.1:8007/dashboard/`.
 The script and its expected readiness checks are documented in the
-[Phase 11.20 demo runbook](reports/phase11_20_demo_runbook.md). This launch
-command was **not run** for this docs-only handoff because it creates data and
-starts services; see [the demo script](docs/DEMO_SCRIPT.md) for what was and
-was not verified. For setup alternatives, use the existing
+[Phase 11.20 demo runbook](reports/phase11_20_demo_runbook.md). The launcher
+was verified on 2026-12-03 with a fresh timestamped database. Its simulated
+date is fixed at 2026-11-06; if a custom `MARKET_CALENDAR_PATH` does not cover
+that date, clear the variable for the PowerShell session to use the built-in
+calendar. See [the demo script](docs/DEMO_SCRIPT.md) for the full verification
+and PostgreSQL isolation steps. For setup alternatives, use the existing
 [demo startup guide](reports/demo_startup_guide.md).
 
 **Results (not production evidence).**
