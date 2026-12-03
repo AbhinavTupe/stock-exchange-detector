@@ -1,4 +1,4 @@
-# PostgreSQL primary-write design
+# PostgreSQL write-through design (SQLite remains authoritative)
 
 ## Scope and defaults
 
