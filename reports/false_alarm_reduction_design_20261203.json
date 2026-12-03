@@ -1,0 +1,1413 @@
+{
+  "candidate_results": {
+    "C0": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 66539,
+          "false_alarm_episodes_outside_windows": 1416,
+          "false_alarm_episodes_per_hour": 1.1013741249675912,
+          "false_alarm_minutes_outside_windows": 16634.75,
+          "false_alarm_minutes_per_hour": 12.938618096966554,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:00+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2160.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2160.0,
+            "mean": 2160.0,
+            "median": 2160.0,
+            "min": 2160.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 1928,
+          "false_alarm_episodes_outside_windows": 152,
+          "false_alarm_episodes_per_hour": 0.5416963649322879,
+          "false_alarm_minutes_outside_windows": 482.0,
+          "false_alarm_minutes_per_hour": 1.7177476835352814,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:17:30+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 29730.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T10:48:00+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 1860.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 29730.0,
+            "mean": 15795.0,
+            "median": 15795.0,
+            "min": 1860.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 2737,
+          "false_alarm_episodes_outside_windows": 136,
+          "false_alarm_episodes_per_hour": 0.47658679749441496,
+          "false_alarm_minutes_outside_windows": 684.25,
+          "false_alarm_minutes_per_hour": 2.3978273248937754,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T13:55:00+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 23460.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 23460.0,
+            "mean": 23460.0,
+            "median": 23460.0,
+            "min": 23460.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 71204,
+        "false_alarm_episodes_outside_windows": 1704,
+        "false_alarm_episodes_per_hour": 0.6972212419253371,
+        "false_alarm_minutes_outside_windows": 17801.0,
+        "false_alarm_minutes_per_hour": 7.283588807225896,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 29730.0,
+          "mean": 14302.5,
+          "median": 12810.0,
+          "min": 1860.0
+        }
+      }
+    },
+    "C1": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 62333,
+          "false_alarm_episodes_outside_windows": 1414,
+          "false_alarm_episodes_per_hour": 1.0998185117967332,
+          "false_alarm_minutes_outside_windows": 15583.25,
+          "false_alarm_minutes_per_hour": 12.120754472387866,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:30+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2190.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2190.0,
+            "mean": 2190.0,
+            "median": 2190.0,
+            "min": 2190.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 1648,
+          "false_alarm_episodes_outside_windows": 98,
+          "false_alarm_episodes_per_hour": 0.3492516037063435,
+          "false_alarm_minutes_outside_windows": 412.0,
+          "false_alarm_minutes_per_hour": 1.4682822523164647,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:22:45+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 30045.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T10:48:30+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 1890.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 30045.0,
+            "mean": 15967.5,
+            "median": 15967.5,
+            "min": 1890.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 2438,
+          "false_alarm_episodes_outside_windows": 116,
+          "false_alarm_episodes_per_hour": 0.40650050374523633,
+          "false_alarm_minutes_outside_windows": 609.5,
+          "false_alarm_minutes_per_hour": 2.13587980200622,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T13:55:30+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 23490.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 23490.0,
+            "mean": 23490.0,
+            "median": 23490.0,
+            "min": 23490.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 66419,
+        "false_alarm_episodes_outside_windows": 1628,
+        "false_alarm_episodes_per_hour": 0.6661245198676343,
+        "false_alarm_minutes_outside_windows": 16604.75,
+        "false_alarm_minutes_per_hour": 6.794122310363698,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 30045.0,
+          "mean": 14403.75,
+          "median": 12840.0,
+          "min": 1890.0
+        }
+      }
+    },
+    "C2": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 58152,
+          "false_alarm_episodes_outside_windows": 2087,
+          "false_alarm_episodes_per_hour": 1.6232823437905106,
+          "false_alarm_minutes_outside_windows": 14538.0,
+          "false_alarm_minutes_per_hour": 11.307752138968109,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:06:00+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2220.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2220.0,
+            "mean": 2220.0,
+            "median": 2220.0,
+            "min": 2220.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 1428,
+          "false_alarm_episodes_outside_windows": 105,
+          "false_alarm_episodes_per_hour": 0.3741981468282252,
+          "false_alarm_minutes_outside_windows": 357.0,
+          "false_alarm_minutes_per_hour": 1.2722736992159658,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T10:49:00+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 1920.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 1920.0,
+            "mean": 1920.0,
+            "median": 1920.0,
+            "min": 1920.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 2173,
+          "false_alarm_episodes_outside_windows": 131,
+          "false_alarm_episodes_per_hour": 0.4590652240571203,
+          "false_alarm_minutes_outside_windows": 543.25,
+          "false_alarm_minutes_per_hour": 1.9037189539620658,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T13:56:00+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 23520.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 23520.0,
+            "mean": 23520.0,
+            "median": 23520.0,
+            "min": 23520.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 3,
+        "false_alarm_decisions_outside_windows": 61753,
+        "false_alarm_episodes_outside_windows": 2323,
+        "false_alarm_episodes_per_hour": 0.9504958597374168,
+        "false_alarm_minutes_outside_windows": 15438.25,
+        "false_alarm_minutes_per_hour": 6.316828543517509,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 23520.0,
+          "mean": 9220.0,
+          "median": 2220.0,
+          "min": 1920.0
+        }
+      }
+    },
+    "C3": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 67028,
+          "false_alarm_episodes_outside_windows": 1415,
+          "false_alarm_episodes_per_hour": 1.1005963183821623,
+          "false_alarm_minutes_outside_windows": 16757.0,
+          "false_alarm_minutes_per_hour": 13.03370495203526,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:00+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2160.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2160.0,
+            "mean": 2160.0,
+            "median": 2160.0,
+            "min": 2160.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 2096,
+          "false_alarm_episodes_outside_windows": 150,
+          "false_alarm_episodes_per_hour": 0.5345687811831789,
+          "false_alarm_minutes_outside_windows": 524.0,
+          "false_alarm_minutes_per_hour": 1.8674269422665715,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:17:30+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 29730.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T10:48:00+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 1860.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 29730.0,
+            "mean": 15795.0,
+            "median": 15795.0,
+            "min": 1860.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 3202,
+          "false_alarm_episodes_outside_windows": 130,
+          "false_alarm_episodes_per_hour": 0.45556090936966137,
+          "false_alarm_minutes_outside_windows": 800.5,
+          "false_alarm_minutes_per_hour": 2.8052039073108763,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T13:55:00+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 23460.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 23460.0,
+            "mean": 23460.0,
+            "median": 23460.0,
+            "min": 23460.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 72326,
+        "false_alarm_episodes_outside_windows": 1695,
+        "false_alarm_episodes_per_hour": 0.6935387353658723,
+        "false_alarm_minutes_outside_windows": 18081.5,
+        "false_alarm_minutes_per_hour": 7.398360261662549,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 29730.0,
+          "mean": 14302.5,
+          "median": 12810.0,
+          "min": 1860.0
+        }
+      }
+    },
+    "C4": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 65641,
+          "false_alarm_episodes_outside_windows": 1402,
+          "false_alarm_episodes_per_hour": 1.0904848327715841,
+          "false_alarm_minutes_outside_windows": 16410.25,
+          "false_alarm_minutes_per_hour": 12.764000518537722,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:00+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2160.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2160.0,
+            "mean": 2160.0,
+            "median": 2160.0,
+            "min": 2160.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 1582,
+          "false_alarm_episodes_outside_windows": 111,
+          "false_alarm_episodes_per_hour": 0.39558089807555236,
+          "false_alarm_minutes_outside_windows": 395.5,
+          "false_alarm_minutes_per_hour": 1.4094796863863148,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:17:30+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 29730.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T11:48:00+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 5460.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 29730.0,
+            "mean": 17595.0,
+            "median": 17595.0,
+            "min": 5460.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 1825,
+          "false_alarm_episodes_outside_windows": 90,
+          "false_alarm_episodes_per_hour": 0.31538832187130406,
+          "false_alarm_minutes_outside_windows": 456.25,
+          "false_alarm_minutes_per_hour": 1.5988435761531385,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T15:44:15+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 30015.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 30015.0,
+            "mean": 30015.0,
+            "median": 30015.0,
+            "min": 30015.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 69048,
+        "false_alarm_episodes_outside_windows": 1603,
+        "false_alarm_episodes_per_hour": 0.655895334980232,
+        "false_alarm_minutes_outside_windows": 17262.0,
+        "false_alarm_minutes_per_hour": 7.063047581053503,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 30015.0,
+          "mean": 16841.25,
+          "median": 17595.0,
+          "min": 2160.0
+        }
+      }
+    },
+    "C5": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 61428,
+          "false_alarm_episodes_outside_windows": 1399,
+          "false_alarm_episodes_per_hour": 1.0881514130152967,
+          "false_alarm_minutes_outside_windows": 15357.0,
+          "false_alarm_minutes_per_hour": 11.944775732434534,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:00+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2160.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2160.0,
+            "mean": 2160.0,
+            "median": 2160.0,
+            "min": 2160.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:22:15+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 30015.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T21:58:00+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 42060.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 42060.0,
+            "mean": 36037.5,
+            "median": 36037.5,
+            "min": 30015.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 470,
+          "false_alarm_episodes_outside_windows": 5,
+          "false_alarm_episodes_per_hour": 0.017521573437294668,
+          "false_alarm_minutes_outside_windows": 117.5,
+          "false_alarm_minutes_per_hour": 0.4117569757764247,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T15:44:45+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 30045.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 30045.0,
+            "mean": 30045.0,
+            "median": 30045.0,
+            "min": 30045.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 61898,
+        "false_alarm_episodes_outside_windows": 1404,
+        "false_alarm_episodes_per_hour": 0.5744710232765101,
+        "false_alarm_minutes_outside_windows": 15474.5,
+        "false_alarm_minutes_per_hour": 6.3316608616042425,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 42060.0,
+          "mean": 26070.0,
+          "median": 30030.0,
+          "min": 2160.0
+        }
+      }
+    },
+    "C6": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 61472,
+          "false_alarm_episodes_outside_windows": 1400,
+          "false_alarm_episodes_per_hour": 1.0889292196007259,
+          "false_alarm_minutes_outside_windows": 15368.0,
+          "false_alarm_minutes_per_hour": 11.953331604874254,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:30+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2190.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2190.0,
+            "mean": 2190.0,
+            "median": 2190.0,
+            "min": 2190.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 1365,
+          "false_alarm_episodes_outside_windows": 83,
+          "false_alarm_episodes_per_hour": 0.2957947255880256,
+          "false_alarm_minutes_outside_windows": 341.25,
+          "false_alarm_minutes_per_hour": 1.216143977191732,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:22:45+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 30045.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T11:48:30+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 5490.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 30045.0,
+            "mean": 17767.5,
+            "median": 17767.5,
+            "min": 5490.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 1632,
+          "false_alarm_episodes_outside_windows": 75,
+          "false_alarm_episodes_per_hour": 0.26282360155942003,
+          "false_alarm_minutes_outside_windows": 408.0,
+          "false_alarm_minutes_per_hour": 1.429760392483245,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T15:44:45+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 30045.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 30045.0,
+            "mean": 30045.0,
+            "median": 30045.0,
+            "min": 30045.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 64469,
+        "false_alarm_episodes_outside_windows": 1558,
+        "false_alarm_episodes_per_hour": 0.637482802182908,
+        "false_alarm_minutes_outside_windows": 16117.25,
+        "false_alarm_minutes_per_hour": 6.5946532050593545,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 30045.0,
+          "mean": 16942.5,
+          "median": 17767.5,
+          "min": 2190.0
+        }
+      }
+    },
+    "C7": {
+      "per_series": [
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 61650,
+          "false_alarm_episodes_outside_windows": 1399,
+          "false_alarm_episodes_per_hour": 1.0881514130152967,
+          "false_alarm_minutes_outside_windows": 15412.5,
+          "false_alarm_minutes_per_hour": 11.987943997925848,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-07-15T17:19:00+00:00",
+              "first_detection_utc": "2014-07-10T13:05:30+00:00",
+              "start_utc": "2014-07-10T12:29:00+00:00",
+              "time_to_detect_seconds": 2190.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 308560,
+          "normal_exposure_hours": 1285.6666666666667,
+          "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+          "time_to_detect_seconds": {
+            "max": 2190.0,
+            "mean": 2190.0,
+            "median": 2190.0,
+            "min": 2190.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [
+            {
+              "detected": false,
+              "end_utc": "2014-02-27T06:25:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-26T13:45:00+00:00",
+              "time_to_detect_seconds": null
+            },
+            {
+              "detected": false,
+              "end_utc": "2014-02-28T01:35:00+00:00",
+              "first_detection_utc": null,
+              "start_utc": "2014-02-27T08:55:00+00:00",
+              "time_to_detect_seconds": null
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67350,
+          "normal_exposure_hours": 280.625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        },
+        {
+          "detected_windows": 2,
+          "false_alarm_decisions_outside_windows": 1462,
+          "false_alarm_episodes_outside_windows": 89,
+          "false_alarm_episodes_per_hour": 0.3171774768353528,
+          "false_alarm_minutes_outside_windows": 365.5,
+          "false_alarm_minutes_per_hour": 1.3025659301496793,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-02-19T08:42:00+00:00",
+              "first_detection_utc": "2014-02-19T00:18:00+00:00",
+              "start_utc": "2014-02-18T16:02:00+00:00",
+              "time_to_detect_seconds": 29760.0
+            },
+            {
+              "detected": true,
+              "end_utc": "2014-02-25T02:57:00+00:00",
+              "first_detection_utc": "2014-02-24T11:48:30+00:00",
+              "start_utc": "2014-02-24T10:17:00+00:00",
+              "time_to_detect_seconds": 5490.0
+            }
+          ],
+          "labeled_windows": 2,
+          "normal_exposure_decisions": 67344,
+          "normal_exposure_hours": 280.6,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+          "time_to_detect_seconds": {
+            "max": 29760.0,
+            "mean": 17625.0,
+            "median": 17625.0,
+            "min": 5490.0
+          }
+        },
+        {
+          "detected_windows": 1,
+          "false_alarm_decisions_outside_windows": 1835,
+          "false_alarm_episodes_outside_windows": 81,
+          "false_alarm_episodes_per_hour": 0.2838494896841736,
+          "false_alarm_minutes_outside_windows": 458.75,
+          "false_alarm_minutes_per_hour": 1.6076043628717858,
+          "labeled_window_results": [
+            {
+              "detected": true,
+              "end_utc": "2014-04-16T11:54:00+00:00",
+              "first_detection_utc": "2014-04-15T15:44:45+00:00",
+              "start_utc": "2014-04-15T07:24:00+00:00",
+              "time_to_detect_seconds": 30045.0
+            }
+          ],
+          "labeled_windows": 1,
+          "normal_exposure_decisions": 68487,
+          "normal_exposure_hours": 285.3625,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+          "time_to_detect_seconds": {
+            "max": 30045.0,
+            "mean": 30045.0,
+            "median": 30045.0,
+            "min": 30045.0
+          }
+        },
+        {
+          "detected_windows": 0,
+          "false_alarm_decisions_outside_windows": 0,
+          "false_alarm_episodes_outside_windows": 0,
+          "false_alarm_episodes_per_hour": 0.0,
+          "false_alarm_minutes_outside_windows": 0.0,
+          "false_alarm_minutes_per_hour": 0.0,
+          "labeled_window_results": [],
+          "labeled_windows": 0,
+          "normal_exposure_decisions": 74816,
+          "normal_exposure_hours": 311.73333333333335,
+          "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+          "time_to_detect_seconds": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null
+          }
+        }
+      ],
+      "pooled": {
+        "detected_windows": 4,
+        "false_alarm_decisions_outside_windows": 64947,
+        "false_alarm_episodes_outside_windows": 1569,
+        "false_alarm_episodes_per_hour": 0.641983643533365,
+        "false_alarm_minutes_outside_windows": 16236.75,
+        "false_alarm_minutes_per_hour": 6.643548708821137,
+        "labeled_windows": 6,
+        "normal_exposure_hours": 2443.9875,
+        "series_count": 5,
+        "time_to_detect_seconds": {
+          "max": 30045.0,
+          "mean": 16871.25,
+          "median": 17625.0,
+          "min": 2190.0
+        }
+      }
+    }
+  },
+  "limitations": [
+    "All nine series' aggregate results were already seen; held-out is not blind and only prevents selecting among new candidates on the same data.",
+    "NAB anomaly labels are noisy and may omit real anomalies or include normal behavior.",
+    "The NAB series have no market-session structure; pseudo-slots are computational chunks, not trading sessions.",
+    "Nine series is a small sample and does not establish production performance.",
+    "Forward-filled coarse telemetry, unavailable production reference-history construction, and unmeasured operational constraints limit interpretation."
+  ],
+  "protocol_id": "false_alarm_reduction_20261203",
+  "protocol_sha256": "22ad6a214b90cbf0922fbd12d0efdfd6bd2534c60f0bf9a3f534d56a1d052f3c",
+  "selection": {
+    "C0_design_metrics": {
+      "detected_windows": 4,
+      "false_alarm_decisions_outside_windows": 71204,
+      "false_alarm_episodes_outside_windows": 1704,
+      "false_alarm_episodes_per_hour": 0.6972212419253371,
+      "false_alarm_minutes_outside_windows": 17801.0,
+      "false_alarm_minutes_per_hour": 7.283588807225896,
+      "labeled_windows": 6,
+      "normal_exposure_hours": 2443.9875,
+      "series_count": 5,
+      "time_to_detect_seconds": {
+        "max": 29730.0,
+        "mean": 14302.5,
+        "median": 12810.0,
+        "min": 1860.0
+      }
+    },
+    "held_out_has_not_been_evaluated": true,
+    "rule": {
+      "eligible": "Candidates with pooled design-set detected-window count >= C0's pooled design-set detected-window count.",
+      "primary": "Choose the eligible candidate with the lowest pooled design false-alarm minutes/hour.",
+      "tie_break": "Within absolute 1e-12 equality of pooled minutes/hour, choose fewer additional rules; if still tied, shorter persistence, then smaller minimum-change threshold, then lexical candidate ID. C0 counts as zero additional rules. Select and record exactly one candidate before loading/evaluating held-out series."
+    },
+    "selected_candidate": "C5",
+    "selected_design_metrics": {
+      "detected_windows": 4,
+      "false_alarm_decisions_outside_windows": 61898,
+      "false_alarm_episodes_outside_windows": 1404,
+      "false_alarm_episodes_per_hour": 0.5744710232765101,
+      "false_alarm_minutes_outside_windows": 15474.5,
+      "false_alarm_minutes_per_hour": 6.3316608616042425,
+      "labeled_windows": 6,
+      "normal_exposure_hours": 2443.9875,
+      "series_count": 5,
+      "time_to_detect_seconds": {
+        "max": 42060.0,
+        "mean": 26070.0,
+        "median": 30030.0,
+        "min": 2160.0
+      }
+    }
+  },
+  "series": [
+    {
+      "labeled_windows": 1,
+      "mapped_metric": "cpu",
+      "resampled_end_utc": "2014-07-15T17:19:00+00:00",
+      "resampled_sample_count": 5414701,
+      "resampled_start_utc": "2014-05-14T01:14:00+00:00",
+      "series_key": "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+      "source_cadence_seconds": 300.0,
+      "source_sample_count": 18050
+    },
+    {
+      "labeled_windows": 2,
+      "mapped_metric": "cpu",
+      "resampled_end_utc": "2014-02-28T14:25:00+00:00",
+      "resampled_sample_count": 1209301,
+      "resampled_start_utc": "2014-02-14T14:30:00+00:00",
+      "series_key": "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+      "source_cadence_seconds": 300.0,
+      "source_sample_count": 4032
+    },
+    {
+      "labeled_windows": 2,
+      "mapped_metric": "cpu",
+      "resampled_end_utc": "2014-02-28T14:22:00+00:00",
+      "resampled_sample_count": 1209301,
+      "resampled_start_utc": "2014-02-14T14:27:00+00:00",
+      "series_key": "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+      "source_cadence_seconds": 300.0,
+      "source_sample_count": 4032
+    },
+    {
+      "labeled_windows": 1,
+      "mapped_metric": "cpu",
+      "resampled_end_utc": "2014-04-24T00:09:00+00:00",
+      "resampled_sample_count": 1209901,
+      "resampled_start_utc": "2014-04-10T00:04:00+00:00",
+      "series_key": "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+      "source_cadence_seconds": 300.0,
+      "source_sample_count": 4032
+    },
+    {
+      "labeled_windows": 0,
+      "mapped_metric": "cpu",
+      "resampled_end_utc": "2014-04-16T14:24:00+00:00",
+      "resampled_sample_count": 1209301,
+      "resampled_start_utc": "2014-04-02T14:29:00+00:00",
+      "series_key": "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+      "source_cadence_seconds": 300.0,
+      "source_sample_count": 4032
+    }
+  ],
+  "source_sha256": {
+    "combined_windows.json": "1e1fbc4601321aad8d0f8b3784c8134299379f68f6c1f7777565f8ffd57ab6b1",
+    "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv": "ab446fbd8b9f37507eb2fdb06315826d8daeef02e241133ce06e0ee571ba53d9",
+    "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv": "01613e6f632d067f11a5dfd40a188b0789752b388d9bc77a398bd06333878a76",
+    "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv": "d768419037c9db269343822957314f57ee21a7d9a4d41df2add0d1ba45ba84de",
+    "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv": "d936cea74682ed43ac96b778352d7de294c0b0c168f4a7e6817162346cdb28c1",
+    "realKnownCause/cpu_utilization_asg_misconfiguration.csv": "58ba65dc0737cfbac11b51514476d50c438d44011232144bb8d93f392df58f9f"
+  },
+  "split": "design"
+}
