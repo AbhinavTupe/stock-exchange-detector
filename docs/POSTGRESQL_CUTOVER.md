@@ -1,8 +1,9 @@
 # PostgreSQL cutover
 
-PostgreSQL is an optional read backend and primary-write target. Defaults remain
+PostgreSQL is an optional read backend and asynchronous write-through target.
+SQLite commits remain authoritative. Defaults remain
 `TELEMETRY_READ_BACKEND=sqlite`, `TELEMETRY_WRITE_MIRROR=off`, and
-`TELEMETRY_WRITE_BACKEND=sqlite`. Primary-write mode targets the application's
+`TELEMETRY_WRITE_BACKEND=sqlite`. Write-through targets the application's
 existing SQLite-derived schema, not the superseded 27-table proposal.
 
 ## Prerequisites
@@ -50,9 +51,9 @@ passes. It sets `TELEMETRY_READ_BACKEND=postgres` and
 On startup, the application and worker load `.env.postgres` after `.env`.
 Explicit process environment variables take precedence. Restart the API and
 worker after enabling so the PostgreSQL read and write backends take effect.
-SQLite commits remain the fallback copy. PostgreSQL writes run in the
-background; failures are counted and repaired by backfill, and never delay the
-worker's SQLite transaction. If using a custom `--profile` path, set
+SQLite commits remain authoritative. PostgreSQL writes run in the background;
+failures are counted and repaired by backfill, and never delay the worker's
+SQLite transaction. If using a custom `--profile` path, set
 `TELEMETRY_PROFILE_FILE` to that path in the process environment before startup.
 
 When `TELEMETRY_READ_BACKEND=postgres`, PostgreSQL request-time query failures
@@ -72,9 +73,9 @@ SQLite. It writes the local profile to `read=sqlite`, `write=sqlite`, and
 
 ## Limitations
 
-- SQLite and PostgreSQL are dual-written asynchronously in PostgreSQL primary
-  write mode. SQLite remains the outage fallback; a PostgreSQL commit can lag a
-  successful SQLite commit.
+- SQLite and PostgreSQL are written asynchronously in PostgreSQL write-through
+  mode. SQLite remains authoritative; a PostgreSQL commit can lag a successful
+  SQLite commit.
 - Deletes are not mirrored. A backfill upserts current rows but does not remove
   PostgreSQL-only rows, so a delete or extra PostgreSQL row can make parity
   fail until it is reconciled separately.

@@ -1,62 +1,76 @@
 # Ariviti Stock Exchange Infrastructure Anomaly Detection PoC
 
-## Telemetry generation and anomaly detection
+> **Experimental demo only.** The generator emits synthetic data labeled
+> `NSE_SIM`; the project is not connected to NSE or another live exchange.
 
-This phase provides an independent Python worker that generates and persists
-synthetic CPU utilization, RAM utilization, and transaction throughput once per
-second. Weekday market-session, weekday off-session, and weekend workloads are
-simulated using Asia/Kolkata local time.
+## One-page overview
 
-**All generated values are synthetic demonstration data labeled `NSE_SIM`. They
-are not real NSE or exchange telemetry.** The worker does not depend on a
-frontend, browser refresh, or Streamlit.
+**Problem.** Demonstrate collection, persistence, experimental anomaly scoring,
+and visualization for CPU, RAM, and transaction-throughput telemetry without
+claiming production accuracy.
 
-## Current detector scope: Phase 11.18 experimental demo
+**Architecture.** The generator runs inside the worker. SQLite is the
+authoritative store; Phase 11.18 decisions also use a SQLite sidecar. FastAPI
+serves the dashboard. Optional PostgreSQL paths support API reads, asynchronous
+write mirroring/write-through, and a restart-based cutover; they do not make
+PostgreSQL authoritative.
 
-Phase 11.18 is an experimental demonstration, not production monitoring or a
-claim of real-world detection accuracy. Its live adapter runs only with
-60x accelerated simulation, one simulated sample per second, and
-`PHASE11_15_BASELINE_DATABASE` configured. It scores CPU, RAM, and TPS with
-60-second rolling windows every 15 seconds. A decision requires a score of at
-least 4.0 and at least 10 consecutive one-second samples at 2.5 or more robust
-deviations in the same direction. References use the latest seven clean
-same-session, same-15-minute-slot historical buckets before the configured
-cutoff; medians and MAD-derived robust scales are used.
-
-For the Phase 11.17 evaluation, keep the cutoff at `2026-11-06`: the baseline
-query selects `trading_date < cutoff`, and the evaluation window runs
-2026-11-06 through 2026-12-23. A `2026-12-01` cutoff can therefore admit
-2026-11-06 through 2026-11-30 references from inside that window. The
-`2026-12-01` rebuilt-database check was a loader smoke test only, not
-leakage-free evaluation evidence. As documented in the
-[project summary](PROJECT_SUMMARY.md), verify selected reference dates against
-the evaluation window before using any rebuilt baseline for evaluation.
-
-For a local demo, set these values in each worker/API PowerShell terminal and
-start the worker and API as described below:
-
-```powershell
-$env:TELEMETRY_SIMULATION_SPEED = "60"
-$env:PHASE11_15_BASELINE_DATABASE = (Resolve-Path 'data\phase11_15_history.sqlite3').Path
+```mermaid
+flowchart LR
+    G["Synthetic generator"] --> W["telemetry.worker"]
+    W --> S[("SQLite — authoritative")]
+    W --> D["Phase 11.18 experimental detector"]
+    D --> S2[("SQLite decision sidecar")]
+    S --> A["FastAPI"]
+    S2 --> A
+    A --> UI["Dashboard"]
+    S -. "optional async mirror / write-through" .-> P[("PostgreSQL")]
+    P -. "optional supported API reads / cutover" .-> A
 ```
 
-Phase 11.18 decisions are persisted in a separate SQLite sidecar next to the
-selected telemetry database. The `anomaly_events` table groups the CPU
-per-second diagnostic detector's events; it is not the Phase 11.18 decision
-store. Phase 11.10 and Isolation Forest are separate completed-15-minute
-bucket detectors, so their decision windows are unequal to Phase 11.18's.
-Phase 11.18 severity is `UNRATED`.
+**Run locally (Windows PowerShell, from the repository root).** With project
+dependencies installed, use the existing presentation launcher:
 
-The recorded Phase 11.18 synthetic holdout is marked **INCOMPLETE** because its
-15-minute bucket-by-metric recall (1.000) tied Phase 11.10 rather than
-demonstrating the required improvement. On 216 bucket-by-metric decisions,
-precision/recall/F1 were 1.0000/1.0000/1.0000 for Phase 11.18, 0.9767/1.0000/
-0.9882 for Phase 11.10, and 0.3958/0.4524/0.4222 for Isolation Forest. A
-separate 12,312 rolling-minute-window-by-metric evaluation reported
-0.9486/1.0000/0.9736 for Phase 11.18. These are offline synthetic metrics
-with different decision units, not comparable evidence of real-world
-accuracy. See [the Phase 11.18 evaluation](reports/phase11_18_final_evaluation.md)
-for methodology and limitations.
+```powershell
+.\start_demo.ps1
+```
+
+It creates a new timestamped SQLite database, starts the worker and API, checks
+readiness, and opens the dashboard at `http://127.0.0.1:8007/dashboard/`.
+The script and its expected readiness checks are documented in the
+[Phase 11.20 demo runbook](reports/phase11_20_demo_runbook.md). This launch
+command was **not run** for this docs-only handoff because it creates data and
+starts services; see [the demo script](docs/DEMO_SCRIPT.md) for what was and
+was not verified. For setup alternatives, use the existing
+[demo startup guide](reports/demo_startup_guide.md).
+
+**Results (not production evidence).**
+
+| Evaluation | Result | Source |
+|---|---|---|
+| Synthetic scenarios | Current configuration detected 21/60 events; scenario-selected configuration detected 35/60. Both had zero false-alarm episodes in this synthetic evaluation. | [Phase 11.18 scenario evaluation](reports/phase11_18_scenario_evaluation_20261201.md) |
+| NAB CPU series | Current defaults: 0.574 false-alarm episodes/hour; scenario-selected: 0.639. Both detected 8/13 labeled windows. This is a descriptive CPU-only check, not NSE data. | [Phase 11.18 real-data evaluation](reports/phase11_18_real_data_eval_20261203.md) |
+| False-alarm reduction study | Negative result: selected C5 did not meet the pre-registered false-alarm-minutes reduction criterion and regressed on synthetic misses and delay, despite fewer held-out false-alarm episodes/hour. | [Held-out study](reports/false_alarm_reduction_held_out_20261203.md) |
+
+**PostgreSQL defaults and opt-ins.**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `TELEMETRY_READ_BACKEND` | `sqlite` | Reads use SQLite unless explicitly switched; PostgreSQL reads cover only supported API routes. |
+| `TELEMETRY_WRITE_MIRROR` | `off` | Optional asynchronous SQLite-to-PostgreSQL mirror. |
+| `TELEMETRY_WRITE_BACKEND` | `sqlite` | Optional PostgreSQL write-through mode; SQLite commits first and remains authoritative. |
+
+For prerequisites, commands, rollback, and limitations, see
+[PostgreSQL cutover](docs/POSTGRESQL_CUTOVER.md) and
+[PostgreSQL Stage 1 copy](docs/POSTGRESQL_STAGE1_COPY.md). Do not use credentials
+in command history or commit them.
+
+## Further technical detail
+
+For the detailed detector protocol and synthetic holdout, see the
+[Phase 11.18 final evaluation](reports/phase11_18_final_evaluation.md), the
+[scenario evaluation](reports/phase11_18_scenario_evaluation_20261201.md),
+and [real-data evaluation](reports/phase11_18_real_data_eval_20261203.md).
 
 ### Phase 11.18 time-aware comparison (experimental, off by default)
 
@@ -139,11 +153,12 @@ printed in the Phase 11.19 and 11.20 reports; those frozen reports are
 intentionally left unchanged.
 
 An optional asynchronous write mirror can be enabled with
-`TELEMETRY_WRITE_MIRROR=postgres`; it defaults to `off`. SQLite remains the
-primary database in that mode. Alternatively,
-`TELEMETRY_WRITE_BACKEND=postgres` (default `sqlite`) enables PostgreSQL
-primary-write mode while retaining SQLite as an outage fallback copy. Both
-settings use the bounded background writer and do not interrupt SQLite writes.
+`TELEMETRY_WRITE_MIRROR=postgres`; it defaults to `off`. SQLite remains
+authoritative in that mode. Alternatively,
+`TELEMETRY_WRITE_BACKEND=postgres` (default `sqlite`) enables asynchronous
+PostgreSQL write-through while SQLite still commits first and remains
+authoritative. Both settings use the bounded background writer and do not
+interrupt SQLite writes.
 Reads continue to use SQLite unless `TELEMETRY_READ_BACKEND` is changed. To
 repair missed changes, set `TELEMETRY_POSTGRES_DSN` and
 `TELEMETRY_POSTGRES_SCHEMA`, then run:
