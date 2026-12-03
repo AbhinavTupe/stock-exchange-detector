@@ -1,0 +1,85 @@
+{
+  "protocol_id": "phase11_18_real_data_eval_20261203",
+  "frozen_before_execution": true,
+  "purpose": "Measure Phase 11.18 alarms outside publicly labeled anomaly windows on real NAB CPU telemetry; do not tune settings or change detector defaults.",
+  "source": {
+    "repository": "https://github.com/numenta/NAB",
+    "commit": "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140",
+    "license": "MIT",
+    "license_url": "https://raw.githubusercontent.com/numenta/NAB/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/LICENSE.txt",
+    "windows_url": "https://raw.githubusercontent.com/numenta/NAB/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/labels/combined_windows.json",
+    "series": [
+      "data/realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_53ea38.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_77c1ca.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_ac20cd.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+      "data/realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv"
+    ],
+    "excluded_series": {
+      "data/realAWSCloudwatch/ec2_network_in_257a54.csv": "Network bytes are not CPU utilization and there is no network metric in the detector.",
+      "data/realAWSCloudwatch/ec2_network_in_5abac7.csv": "Network bytes are not CPU utilization and there is no network metric in the detector.",
+      "data/realKnownCause/ec2_request_latency_system_failure.csv": "Latency is not CPU utilization and there is no latency metric in the detector."
+    },
+    "sha256_policy": "Record each downloaded CSV and anomaly-window-file hash in docs/phase11_18_real_data_sources_20261203.md before evaluating."
+  },
+  "mapping": {
+    "metric": "cpu",
+    "value": "NAB CSV value column, interpreted as CPU utilization in source units.",
+    "resampling": "Convert UTC timestamps to a one-second grid. Forward-fill the most recent observation only between source observations; do not interpolate or extrapolate before the first or after the last source timestamp. Source cadence and resampled coverage are reported.",
+    "pseudo_slots": "Anchor consecutive 900-second pseudo-slots at each series' first UTC timestamp. These are computational windows only, not market sessions or real market slots.",
+    "same_slot_reference_approximation": "For each evaluated pseudo-slot, compare each rolling window with the same offset in the seven most recent complete preceding pseudo-slots that do not overlap any labeled anomaly window. No future samples or labeled anomaly pseudo-slots may be references. Skip targets without seven eligible references.",
+    "window_boundaries": "Use 30s or 60s trailing windows wholly inside each 900-second pseudo-slot, evaluated every 15 seconds; the first complete window ends at offset 30 or 60 seconds respectively. Decisions and reference offsets are on the one-second resampled grid.",
+    "label_membership": "Use NAB labels/combined_windows.json timestamp ranges as inclusive [start, end] UTC anomaly windows. A decision is in-window only when its evaluation timestamp is within a label range."
+  },
+  "settings": {
+    "current": {
+      "threshold": 4.0,
+      "window_seconds": 60,
+      "persistence_seconds": 10
+    },
+    "scenario_selected": {
+      "threshold": 3.0,
+      "window_seconds": 30,
+      "persistence_seconds": 5
+    },
+    "stride_seconds": 15,
+    "per_sample_robust_z_threshold": 2.5,
+    "scale_floors": {
+      "cpu": 1.0,
+      "ram": 1.0,
+      "tps": 150.0
+    },
+    "scoring": "Absolute robust z-score of target-window mean versus median and scaled MAD (1.4826) of seven aligned reference-window means, using the cpu scale floor. Alarm when score meets setting threshold and the longest same-direction per-sample robust-z run meets setting persistence."
+  },
+  "metrics": {
+    "normal_exposure": "Eligible decision opportunities whose evaluation timestamps fall outside every labeled anomaly window; each contributes 15 seconds.",
+    "false_alarm": "An alarm decision outside labeled windows. Consecutive false-alarm decisions in the same series with gaps no greater than 120 seconds form one false-alarm episode.",
+    "false_alarms_per_hour": "False-alarm episodes divided by normal exposure hours; report zero only if there are no episodes and positive exposure, otherwise null for zero exposure.",
+    "detection": "A labeled anomaly window is detected if at least one alarm decision timestamp is inside its inclusive labeled interval. Report detected/missed windows and event-level recall.",
+    "time_to_detect": "First in-window alarm evaluation timestamp minus label start timestamp in seconds; summarize detected windows with mean, median, minimum, and maximum.",
+    "per_series_comparison": "Report both settings independently for every CPU series; no settings will be chosen or adjusted using these data."
+  },
+  "success_criteria": {
+    "validity": "All protocol-listed CSVs and combined anomaly windows download successfully from the pinned commit, hashes are recorded, and output reports preserve source-series-level denominators and missing-reference exposure.",
+    "interpretation": "This is a measurement, not a model acceptance gate. No numeric alarm-rate target is asserted; conclusion must state whether false-alarm burden appears material in this limited sample without claiming production performance.",
+    "no_tuning": "Run each frozen setting once on the same resampled inputs. Do not inspect results to alter data, labels, mapping, defaults, thresholds, or evaluation windows."
+  },
+  "deliverables": {
+    "protocol": "reports/phase11_18_real_data_protocol_20261203.json",
+    "json": "reports/phase11_18_real_data_eval_20261203.json",
+    "markdown": "reports/phase11_18_real_data_eval_20261203.md",
+    "provenance": "docs/phase11_18_real_data_sources_20261203.md",
+    "download_directory": "data/external/nab/"
+  },
+  "limitations": [
+    "CPU-only series are evaluated. Network and request-latency series are excluded because they are not CPU and the detector has no semantically valid network or latency metric.",
+    "NAB anomaly windows are used as supplied; unlabeled anomalies, label imprecision, and normal behavior inside labeled windows cannot be independently ruled out.",
+    "NAB CloudWatch measurements are coarser than one second; forward-fill creates a piecewise-constant one-second representation and can affect persistence and delay.",
+    "Pseudo-slots are not market sessions. Same-slot references are approximated by offsets in consecutive 900-second chunks, without market calendar or structural session semantics.",
+    "No external reference-history construction represents production baseline selection; findings do not establish production performance."
+  ]
+}

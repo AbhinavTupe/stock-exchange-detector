@@ -9,6 +9,8 @@ data/*
 
 # Generated evaluation reports and outputs
 reports/*.json
+!reports/phase11_18_real_data_protocol_20261203.json
+!reports/phase11_18_real_data_eval_20261203.json
 !reports/phase11_10_evaluation_selected_config.json
 !reports/phase11_2_duration_aware_evaluation.json
 !reports/phase11_2_mild_shift_fn_analysis.json
