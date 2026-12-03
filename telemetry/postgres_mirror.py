@@ -22,6 +22,7 @@ from telemetry.postgres_copy import (
 )
 
 WRITE_MIRROR_ENV = "TELEMETRY_WRITE_MIRROR"
+WRITE_BACKEND_ENV = "TELEMETRY_WRITE_BACKEND"
 POSTGRES_SCHEMA_ENV = "TELEMETRY_POSTGRES_SCHEMA"
 _QUEUE_SIZE = 128
 _BATCH_SIZE = 500
@@ -49,6 +50,19 @@ def write_mirror_mode() -> str:
     if mode not in {"off", "postgres"}:
         raise ValueError(f"{WRITE_MIRROR_ENV} must be 'off' or 'postgres'.")
     return mode
+
+
+def write_backend_mode() -> str:
+    mode = os.environ.get(WRITE_BACKEND_ENV, "sqlite").strip().lower()
+    if mode not in {"sqlite", "postgres"}:
+        raise ValueError(f"{WRITE_BACKEND_ENV} must be 'sqlite' or 'postgres'.")
+    return mode
+
+
+def postgres_write_enabled() -> bool:
+    backend = write_backend_mode()
+    mirror = write_mirror_mode()
+    return backend == "postgres" or mirror == "postgres"
 
 
 def postgres_mirror_failure_count() -> int:
@@ -89,10 +103,11 @@ def sqlite_write_connection(
     database_path: str | Path, *, timeout: float = 5.0
 ) -> Iterator[sqlite3.Connection]:
     """Commit SQLite first, then enqueue changed tables without waiting on PostgreSQL."""
+    postgres_enabled = postgres_write_enabled()
     path = Path(database_path)
     connection = sqlite3.connect(path, timeout=timeout)
     changed_tables: set[str] = set()
-    if write_mirror_mode() == "postgres" and not _excluded_sidecar(path):
+    if postgres_enabled and not _excluded_sidecar(path):
         connection.set_authorizer(
             lambda action, table, column, database, source: _record_write(
                 changed_tables, action, table, column, database, source

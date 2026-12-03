@@ -1,8 +1,9 @@
 # PostgreSQL cutover
 
-PostgreSQL is an optional read backend. SQLite remains the primary write
-database, and defaults remain `TELEMETRY_READ_BACKEND=sqlite` and
-`TELEMETRY_WRITE_MIRROR=off`.
+PostgreSQL is an optional read backend and primary-write target. Defaults remain
+`TELEMETRY_READ_BACKEND=sqlite`, `TELEMETRY_WRITE_MIRROR=off`, and
+`TELEMETRY_WRITE_BACKEND=sqlite`. Primary-write mode targets the application's
+existing SQLite-derived schema, not the superseded 27-table proposal.
 
 ## Prerequisites
 
@@ -37,7 +38,9 @@ only when parity passes and the lag is within the limit.
 
 Enable performs an idempotent backfill, repeats readiness checks, and writes
 the local, gitignored `.env.postgres` profile only if every required check
-passes:
+passes. It sets `TELEMETRY_READ_BACKEND=postgres` and
+`TELEMETRY_WRITE_BACKEND=postgres`, leaving the legacy
+`TELEMETRY_WRITE_MIRROR=off`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m telemetry.postgres_cutover enable --source .\data\telemetry.db --schema $env:TELEMETRY_POSTGRES_SCHEMA
@@ -46,9 +49,11 @@ passes:
 
 On startup, the application and worker load `.env.postgres` after `.env`.
 Explicit process environment variables take precedence. Restart the API and
-worker after enabling so the PostgreSQL read backend and write mirror take
-effect. If using a custom `--profile` path, set `TELEMETRY_PROFILE_FILE` to
-that path in the process environment before startup.
+worker after enabling so the PostgreSQL read and write backends take effect.
+SQLite commits remain the fallback copy. PostgreSQL writes run in the
+background; failures are counted and repaired by backfill, and never delay the
+worker's SQLite transaction. If using a custom `--profile` path, set
+`TELEMETRY_PROFILE_FILE` to that path in the process environment before startup.
 
 When `TELEMETRY_READ_BACKEND=postgres`, PostgreSQL request-time query failures
 return HTTP 503; the API does not fall back to SQLite.
@@ -56,7 +61,8 @@ return HTTP 503; the API does not fall back to SQLite.
 ## Rollback
 
 Rollback does not connect to PostgreSQL and does not read, delete, or modify
-SQLite. It writes the local profile to `read=sqlite` and `mirror=off`.
+SQLite. It writes the local profile to `read=sqlite`, `write=sqlite`, and
+`mirror=off`.
 **Rollback takes effect after restarting the API and worker.**
 
 ```powershell
@@ -66,17 +72,18 @@ SQLite. It writes the local profile to `read=sqlite` and `mirror=off`.
 
 ## Limitations
 
-- SQLite remains the primary database and source of truth; PostgreSQL is an
-  optional read copy with asynchronous writes mirrored from SQLite.
+- SQLite and PostgreSQL are dual-written asynchronously in PostgreSQL primary
+  write mode. SQLite remains the outage fallback; a PostgreSQL commit can lag a
+  successful SQLite commit.
 - Deletes are not mirrored. A backfill upserts current rows but does not remove
   PostgreSQL-only rows, so a delete or extra PostgreSQL row can make parity
   fail until it is reconciled separately.
-- Changes to non-sample tables are mirrored when those tables are next written,
-  or can be caught up with a backfill. The telemetry-sample mirror has separate
-  position tracking.
-- The proposed PostgreSQL schema/migration design has 27 tables, but the
-  application's current SQLite database does not necessarily have that
-  design. Stage 1 copies the tables actually present in the selected SQLite
-  source; do not assume the proposed 27-table schema matches the live app
-  database or apply its migration as part of this cutover.
-- The API read-backend switch does not move application writes off SQLite.
+- Writes from one SQLite transaction are applied together in one PostgreSQL
+  transaction. Independently committed writes are not globally serialized
+  across processes.
+- The write queue is bounded. Queue saturation or PostgreSQL failures are
+  counted; the SQLite copy is retained and a backfill repairs missed/stale
+  rows once PostgreSQL is available.
+- The app's 16-table persisted layout consists of its 15 runtime tables and
+  optional `simulation_mode_metadata`. Stage 1 copies tables present in the
+  selected SQLite source; the superseded 27-table design is not applied.

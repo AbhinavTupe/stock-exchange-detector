@@ -30,6 +30,7 @@ from telemetry.postgres_copy import (
     open_sqlite_source,
 )
 from telemetry.postgres_verify import verify_copy
+from telemetry.postgres_mirror import WRITE_BACKEND_ENV, WRITE_MIRROR_ENV
 
 POSTGRES_SCHEMA_ENV = "TELEMETRY_POSTGRES_SCHEMA"
 PROFILE_PATH_ENV = "TELEMETRY_PROFILE_FILE"
@@ -225,18 +226,22 @@ def write_profile(
     profile: str | Path,
     *,
     read_backend: str,
-    write_mirror: str,
+    write_mirror: str = "off",
+    write_backend: str = "sqlite",
     schema: str,
 ) -> None:
     if read_backend not in {"sqlite", "postgres"}:
         raise ValueError("read backend must be 'sqlite' or 'postgres'.")
     if write_mirror not in {"off", "postgres"}:
         raise ValueError("write mirror must be 'off' or 'postgres'.")
+    if write_backend not in {"sqlite", "postgres"}:
+        raise ValueError("write backend must be 'sqlite' or 'postgres'.")
     _validate_schema_name(schema)
     contents = (
         f"# PostgreSQL DSN is supplied via the {POSTGRES_DSN_ENV} environment variable.\n"
         f"TELEMETRY_READ_BACKEND={read_backend}\n"
-        f"TELEMETRY_WRITE_MIRROR={write_mirror}\n"
+        f"{WRITE_MIRROR_ENV}={write_mirror}\n"
+        f"{WRITE_BACKEND_ENV}={write_backend}\n"
         f"{POSTGRES_SCHEMA_ENV}={schema}\n"
     )
     Path(profile).write_text(contents, encoding="utf-8")
@@ -264,7 +269,8 @@ def enable_cutover(
         write_profile(
             profile,
             read_backend="postgres",
-            write_mirror="postgres",
+            write_mirror="off",
+            write_backend="postgres",
             schema=schema,
         )
     return report
@@ -331,10 +337,16 @@ def main() -> int:
             values.get("TELEMETRY_READ_BACKEND") or "sqlite",
         )
         write_mirror = os.environ.get(
-            "TELEMETRY_WRITE_MIRROR",
+            WRITE_MIRROR_ENV,
             values.get("TELEMETRY_WRITE_MIRROR") or "off",
         )
-        print(f"read={read_backend}; mirror={write_mirror}")
+        write_backend = os.environ.get(
+            WRITE_BACKEND_ENV,
+            values.get(WRITE_BACKEND_ENV) or "sqlite",
+        )
+        print(
+            f"read={read_backend}; write={write_backend}; mirror={write_mirror}"
+        )
         return 0
 
     if arguments.command == "rollback":
@@ -343,12 +355,16 @@ def main() -> int:
                 arguments.profile,
                 read_backend="sqlite",
                 write_mirror="off",
+                write_backend="sqlite",
                 schema=arguments.schema,
             )
         except (OSError, ValueError) as error:
             print(f"Rollback failed: {error}", file=sys.stderr)
             return 1
-        print(f"Profile switched to read=sqlite; mirror=off: {arguments.profile}")
+        print(
+            "Profile switched to read=sqlite; write=sqlite; mirror=off: "
+            f"{arguments.profile}"
+        )
         return 0
 
     dsn = os.environ.get(POSTGRES_DSN_ENV)

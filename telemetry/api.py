@@ -28,7 +28,7 @@ from telemetry.postgres_copy import (
 )
 from telemetry.postgres_mirror import (
     postgres_mirror_failure_count,
-    write_mirror_mode,
+    postgres_write_enabled,
 )
 
 from dotenv import load_dotenv
@@ -1006,7 +1006,7 @@ def create_app(
     postgres_schema = os.environ.get(
         POSTGRES_SCHEMA_ENV, DEFAULT_POSTGRES_SCHEMA
     )
-    mirror_enabled = write_mirror_mode() == "postgres"
+    mirror_enabled = postgres_write_enabled()
     if read_backend == "postgres":
         _validate_schema_name(postgres_schema)
     disposable_fixture_mode = (
