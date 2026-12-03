@@ -1,0 +1,117 @@
+{
+  "protocol_id": "false_alarm_reduction_20261203",
+  "frozen_before_execution": true,
+  "purpose": "Pre-register an offline post-processing comparison of Phase 11.18 rolling robust-z alarms on the already-pinned NAB CPU series. No detector/default/config changes are part of this evaluation.",
+  "prior_exposure": "All nine series' aggregate results were already seen in the previous Phase 11.18 real-data evaluation. The held-out split is therefore NOT blind; it only guards against selecting among these new candidates on the same data.",
+  "source": {
+    "repository": "https://github.com/numenta/NAB",
+    "commit": "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140",
+    "directory": "data/external/nab",
+    "series": [
+      "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_53ea38.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_77c1ca.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_ac20cd.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv"
+    ],
+    "labels": "combined_windows.json",
+    "network_policy": "Use only these local pinned files. Do not download or update data."
+  },
+  "splits": {
+    "design": [
+      "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv"
+    ],
+    "held_out": [
+      "realAWSCloudwatch/ec2_cpu_utilization_53ea38.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_77c1ca.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_ac20cd.csv",
+      "realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv"
+    ],
+    "disjointness": "The two fixed lists above partition the nine source series exactly. Candidate selection uses design only. Evaluate the selected candidate on held-out exactly once, only after the selection record is written; do not tune, select, or rerun candidates using held-out results."
+  },
+  "evaluation": {
+    "implementation": "Offline post-processing only; do not alter detector code, defaults, telemetry/phase11_18_config_v1.json, or existing frozen reports.",
+    "loader": "Reuse telemetry.real_data_eval.load_nab_series, its UTC parsing, one-second forward-fill, inclusive NAB label windows, CPU mapping, pseudo-slot rules, and same-offset seven-clean-reference selection.",
+    "window": "Use the existing default 60-second trailing rolling window, evaluated every 15 seconds wholly within the same 900-second pseudo-slot. At each decision retain the signed robust-z score, its direction, the longest same-direction per-sample robust-z run, target-window mean, and median of the seven aligned reference-window means.",
+    "base_rule": "The C0 raw trigger is abs(signed robust-z score) >= 4.0 AND longest same-direction per-sample robust-z run >= 10 seconds. Scores and runs are those produced by the existing robust-z method and 2.5 per-sample threshold; candidates only post-process these per-decision quantities."
+  },
+  "candidates": {
+    "C0": {
+      "name": "current",
+      "rules": "Existing defaults unchanged: threshold 4.0, 60-second window, 10-second same-direction per-sample persistence. Fire the base trigger immediately."
+    },
+    "C1": {
+      "name": "persistence_30s",
+      "rules": "Require the C0 base trigger at three consecutive 15-second-spaced decisions spanning at least 30 seconds. Fire beginning at the third qualifying decision and at subsequent consecutive qualifying decisions; reset the run on a non-qualifying decision or pseudo-slot boundary."
+    },
+    "C2": {
+      "name": "persistence_60s",
+      "rules": "Require the C0 base trigger at five consecutive 15-second-spaced decisions spanning at least 60 seconds. Fire beginning at the fifth qualifying decision and at subsequent consecutive qualifying decisions; reset the run on a non-qualifying decision or pseudo-slot boundary."
+    },
+    "C3": {
+      "name": "hysteresis_4_0_to_2_5",
+      "rules": "Start firing on the C0 base trigger. Once started, remain firing at subsequent decisions while abs(signed robust-z score) >= 2.5, regardless of the per-sample run; stop below 2.5 and reset at each pseudo-slot boundary."
+    },
+    "C4": {
+      "name": "min_change_5pp",
+      "rules": "Fire only on a C0 base trigger for which abs(target 60-second mean - median of the seven aligned reference 60-second means) >= 5 CPU percentage points."
+    },
+    "C5": {
+      "name": "min_change_10pp",
+      "rules": "Same as C4, but require an absolute mean change of at least 10 CPU percentage points."
+    },
+    "C6": {
+      "name": "persistence_30s_plus_5pp",
+      "rules": "Apply the C4 min-change gate to each C0 base-trigger decision, then apply C1's three-consecutive-decision/30-second persistence rule to the gated decisions."
+    },
+    "C7": {
+      "name": "persistence_30s_plus_hysteresis_plus_5pp",
+      "rules": "Use C3's start-at-C0/continue-at-absolute-score-2.5 hysteresis state, reset at pseudo-slot boundaries; gate each active decision on the C4 five-point mean-change requirement, then require three consecutive gated active decisions spanning at least 30 seconds as in C1. Reset the persistence run on any failed gate."
+    }
+  },
+  "metrics": {
+    "exposure": "Each eligible decision timestamp outside all inclusive NAB label windows contributes 15 seconds (0.25 minutes) of normal exposure. Report exposure hours per series and pooled as the sum of series exposures.",
+    "false_alarm_episode": "A fired decision outside labeled windows is a false-alarm decision. Within each series, group successive false-alarm decisions into one episode when the gap is no more than 120 seconds; episode grouping never crosses series boundaries.",
+    "false_alarm_episodes_per_hour": "False-alarm episodes divided by normal exposure hours, per series and pooled.",
+    "false_alarm_minutes_per_hour": "Each outside-window false-alarm decision contributes 15 seconds (0.25 minutes) of alarmed time, independent of episode merging; divide these minutes by normal exposure hours, per series and pooled.",
+    "detected_windows": "A NAB window is detected if at least one fired decision timestamp is in that inclusive label window. Report detected and total windows for every series and pooled.",
+    "time_to_detect": "First in-window fired decision timestamp minus the window start, in seconds. Report descriptive per-series and pooled summaries for detected windows only; it is not a selection or success criterion."
+  },
+  "selection": {
+    "eligible": "Candidates with pooled design-set detected-window count >= C0's pooled design-set detected-window count.",
+    "primary": "Choose the eligible candidate with the lowest pooled design false-alarm minutes/hour.",
+    "tie_break": "Within absolute 1e-12 equality of pooled minutes/hour, choose fewer additional rules; if still tied, shorter persistence, then smaller minimum-change threshold, then lexical candidate ID. C0 counts as zero additional rules. Select and record exactly one candidate before loading/evaluating held-out series."
+  },
+  "held_out_success": {
+    "evaluation_count": "Evaluate C0 and the single frozen selected candidate once on the held-out split.",
+    "required": "Selected candidate must have pooled held-out false-alarm minutes/hour AND false-alarm episodes/hour each at least 25% below C0, and pooled held-out detected windows >= C0.",
+    "failure_conclusion": "If any required condition fails, conclude 'no change recommended'; do not propose an opt-in config in this task."
+  },
+  "synthetic_regression": {
+    "source": "Reuse the existing frozen reports/phase11_18_scenario_protocol_20261201.json and telemetry.phase11_18_scenario_evaluation injection generator and event summarizer, using its fixed test split and injection cases only.",
+    "comparison": "Compare C0 and the frozen real-data selected candidate offline on the same generated test targets. Reuse the existing scenario evaluator's event-grace, exposure, event-count, and delay definitions; adapt decision outputs without changing the existing harness or detector.",
+    "report": "Report event detections/misses and mean detection delay for both, and whether selected candidate has any miss or delay regression. Informational only; always report."
+  },
+  "limitations": [
+    "All nine series' aggregate results were already seen; held-out is not blind and only prevents selecting among new candidates on the same data.",
+    "NAB anomaly labels are noisy and may omit real anomalies or include normal behavior.",
+    "The NAB series have no market-session structure; pseudo-slots are computational chunks, not trading sessions.",
+    "Nine series is a small sample and does not establish production performance.",
+    "Forward-filled coarse telemetry, unavailable production reference-history construction, and unmeasured operational constraints limit interpretation."
+  ],
+  "deliverables": {
+    "selection_freeze": "reports/false_alarm_reduction_selection_20261203.json",
+    "design_report_json": "reports/false_alarm_reduction_design_20261203.json",
+    "design_report_markdown": "reports/false_alarm_reduction_design_20261203.md",
+    "held_out_report_json": "reports/false_alarm_reduction_held_out_20261203.json",
+    "held_out_report_markdown": "reports/false_alarm_reduction_held_out_20261203.md"
+  }
+}

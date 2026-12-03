@@ -1,0 +1,58 @@
+{
+  "C0_design_metrics": {
+    "detected_windows": 4,
+    "false_alarm_decisions_outside_windows": 71204,
+    "false_alarm_episodes_outside_windows": 1704,
+    "false_alarm_episodes_per_hour": 0.6972212419253371,
+    "false_alarm_minutes_outside_windows": 17801.0,
+    "false_alarm_minutes_per_hour": 7.283588807225896,
+    "labeled_windows": 6,
+    "normal_exposure_hours": 2443.9875,
+    "series_count": 5,
+    "time_to_detect_seconds": {
+      "max": 29730.0,
+      "mean": 14302.5,
+      "median": 12810.0,
+      "min": 1860.0
+    }
+  },
+  "design_series": [
+    "realKnownCause/cpu_utilization_asg_misconfiguration.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_c6585a.csv"
+  ],
+  "held_out_has_not_been_evaluated": true,
+  "held_out_series": [
+    "realAWSCloudwatch/ec2_cpu_utilization_53ea38.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_77c1ca.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_ac20cd.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv"
+  ],
+  "protocol_id": "false_alarm_reduction_20261203",
+  "protocol_sha256": "22ad6a214b90cbf0922fbd12d0efdfd6bd2534c60f0bf9a3f534d56a1d052f3c",
+  "selected_candidate": "C5",
+  "selected_design_metrics": {
+    "detected_windows": 4,
+    "false_alarm_decisions_outside_windows": 61898,
+    "false_alarm_episodes_outside_windows": 1404,
+    "false_alarm_episodes_per_hour": 0.5744710232765101,
+    "false_alarm_minutes_outside_windows": 15474.5,
+    "false_alarm_minutes_per_hour": 6.3316608616042425,
+    "labeled_windows": 6,
+    "normal_exposure_hours": 2443.9875,
+    "series_count": 5,
+    "time_to_detect_seconds": {
+      "max": 42060.0,
+      "mean": 26070.0,
+      "median": 30030.0,
+      "min": 2160.0
+    }
+  },
+  "selection_rule": {
+    "eligible": "Candidates with pooled design-set detected-window count >= C0's pooled design-set detected-window count.",
+    "primary": "Choose the eligible candidate with the lowest pooled design false-alarm minutes/hour.",
+    "tie_break": "Within absolute 1e-12 equality of pooled minutes/hour, choose fewer additional rules; if still tied, shorter persistence, then smaller minimum-change threshold, then lexical candidate ID. C0 counts as zero additional rules. Select and record exactly one candidate before loading/evaluating held-out series."
+  }
+}
