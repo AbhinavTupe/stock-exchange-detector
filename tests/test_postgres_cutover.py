@@ -10,6 +10,7 @@ import psycopg
 from telemetry import config
 from telemetry import postgres_cutover
 from telemetry.api import create_app
+from telemetry.postgres_mirror import WRITE_BACKEND_ENV
 
 
 def test_profile_writer_uses_modes_and_never_stores_dsn(tmp_path):
@@ -25,6 +26,7 @@ def test_profile_writer_uses_modes_and_never_stores_dsn(tmp_path):
     contents = profile.read_text(encoding="utf-8")
     assert "TELEMETRY_READ_BACKEND=postgres" in contents
     assert "TELEMETRY_WRITE_MIRROR=postgres" in contents
+    assert f"{WRITE_BACKEND_ENV}=sqlite" in contents
     assert "TELEMETRY_POSTGRES_SCHEMA=stage4_test" in contents
     assert "TELEMETRY_POSTGRES_DSN" in contents
     assert "postgresql://" not in contents
@@ -48,6 +50,31 @@ def test_enable_refuses_profile_when_readiness_check_fails(tmp_path, monkeypatch
 
     assert report["passed"] is False
     assert not profile.exists()
+
+
+def test_enable_profile_uses_postgres_write_backend_after_readiness(
+    tmp_path, monkeypatch
+):
+    profile = tmp_path / ".env.postgres"
+    monkeypatch.setattr(postgres_cutover, "backfill_database", lambda *args: None)
+    monkeypatch.setattr(
+        postgres_cutover,
+        "check_readiness",
+        lambda *args, **kwargs: {"passed": True},
+    )
+
+    report = postgres_cutover.enable_cutover(
+        tmp_path / "source.sqlite3",
+        "stage4_test",
+        "environment-only-test-value",
+        profile,
+    )
+
+    assert report["passed"] is True
+    contents = profile.read_text(encoding="utf-8")
+    assert "TELEMETRY_READ_BACKEND=postgres" in contents
+    assert "TELEMETRY_WRITE_MIRROR=off" in contents
+    assert f"{WRITE_BACKEND_ENV}=postgres" in contents
 
 
 def test_readiness_failure_is_redacted_and_does_not_modify_sqlite(
@@ -102,6 +129,7 @@ def test_rollback_writes_sqlite_profile_without_postgres(tmp_path, monkeypatch):
     contents = profile.read_text(encoding="utf-8")
     assert "TELEMETRY_READ_BACKEND=sqlite" in contents
     assert "TELEMETRY_WRITE_MIRROR=off" in contents
+    assert f"{WRITE_BACKEND_ENV}=sqlite" in contents
 
 
 def test_config_loads_profile_but_preserves_process_environment(
@@ -114,16 +142,23 @@ def test_config_loads_profile_but_preserves_process_environment(
     monkeypatch.delenv("TELEMETRY_PROFILE_FILE", raising=False)
     original_modes = {
         key: os.environ.get(key)
-        for key in ("TELEMETRY_READ_BACKEND", "TELEMETRY_WRITE_MIRROR")
+        for key in (
+            "TELEMETRY_READ_BACKEND",
+            "TELEMETRY_WRITE_MIRROR",
+            WRITE_BACKEND_ENV,
+        )
     }
     (tmp_path / ".env.postgres").write_text(
-        "TELEMETRY_READ_BACKEND=postgres\nTELEMETRY_WRITE_MIRROR=postgres\n",
+        "TELEMETRY_READ_BACKEND=postgres\n"
+        "TELEMETRY_WRITE_MIRROR=postgres\n"
+        f"{WRITE_BACKEND_ENV}=postgres\n",
         encoding="utf-8",
     )
 
     config._load_profile()
     assert os.environ["TELEMETRY_READ_BACKEND"] == "postgres"
     assert os.environ["TELEMETRY_WRITE_MIRROR"] == "postgres"
+    assert os.environ[WRITE_BACKEND_ENV] == "postgres"
     for key, value in original_modes.items():
         if value is None:
             os.environ.pop(key, None)
@@ -136,6 +171,7 @@ def test_config_profile_is_noop_without_file_or_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "load_dotenv", lambda: None)
     monkeypatch.delenv("TELEMETRY_READ_BACKEND", raising=False)
     monkeypatch.delenv("TELEMETRY_WRITE_MIRROR", raising=False)
+    monkeypatch.delenv(WRITE_BACKEND_ENV, raising=False)
     monkeypatch.delenv("TELEMETRY_PROFILE_FILE", raising=False)
 
     config._load_profile()
@@ -143,6 +179,7 @@ def test_config_profile_is_noop_without_file_or_settings(tmp_path, monkeypatch):
     assert not (tmp_path / ".env.postgres").exists()
     assert "TELEMETRY_READ_BACKEND" not in os.environ
     assert "TELEMETRY_WRITE_MIRROR" not in os.environ
+    assert WRITE_BACKEND_ENV not in os.environ
 
 
 def test_process_environment_overrides_profile(tmp_path, monkeypatch):
@@ -151,8 +188,11 @@ def test_process_environment_overrides_profile(tmp_path, monkeypatch):
     monkeypatch.delenv("TELEMETRY_PROFILE_FILE", raising=False)
     monkeypatch.setenv("TELEMETRY_READ_BACKEND", "sqlite")
     monkeypatch.setenv("TELEMETRY_WRITE_MIRROR", "off")
+    monkeypatch.setenv(WRITE_BACKEND_ENV, "sqlite")
     (tmp_path / ".env.postgres").write_text(
-        "TELEMETRY_READ_BACKEND=postgres\nTELEMETRY_WRITE_MIRROR=postgres\n",
+        "TELEMETRY_READ_BACKEND=postgres\n"
+        "TELEMETRY_WRITE_MIRROR=postgres\n"
+        f"{WRITE_BACKEND_ENV}=postgres\n",
         encoding="utf-8",
     )
 
@@ -160,6 +200,7 @@ def test_process_environment_overrides_profile(tmp_path, monkeypatch):
 
     assert os.environ["TELEMETRY_READ_BACKEND"] == "sqlite"
     assert os.environ["TELEMETRY_WRITE_MIRROR"] == "off"
+    assert os.environ[WRITE_BACKEND_ENV] == "sqlite"
 
 
 def test_postgres_read_failure_returns_clear_503(tmp_path, monkeypatch):

@@ -138,12 +138,14 @@ report identified a pre-existing typo in the selected-configuration SHA-256
 printed in the Phase 11.19 and 11.20 reports; those frozen reports are
 intentionally left unchanged.
 
-An optional Stage 3 write mirror can be enabled with
+An optional asynchronous write mirror can be enabled with
 `TELEMETRY_WRITE_MIRROR=postgres`; it defaults to `off`. SQLite remains the
-primary database and all reads continue to use SQLite unless the separate
-read-backend setting is explicitly changed. The mirror queues committed SQLite
-changes for a bounded background worker; PostgreSQL failures do not interrupt
-SQLite writes. To repair missed changes, set `TELEMETRY_POSTGRES_DSN` and
+primary database in that mode. Alternatively,
+`TELEMETRY_WRITE_BACKEND=postgres` (default `sqlite`) enables PostgreSQL
+primary-write mode while retaining SQLite as an outage fallback copy. Both
+settings use the bounded background writer and do not interrupt SQLite writes.
+Reads continue to use SQLite unless `TELEMETRY_READ_BACKEND` is changed. To
+repair missed changes, set `TELEMETRY_POSTGRES_DSN` and
 `TELEMETRY_POSTGRES_SCHEMA`, then run:
 
 ```powershell
