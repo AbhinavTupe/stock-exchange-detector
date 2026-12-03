@@ -14,6 +14,7 @@ reports/*.json
 !reports/phase11_2_mild_shift_fn_analysis.json
 reports/*.csv
 reports/*.png
+reports/browser_check/
 
 # Database files
 *.db

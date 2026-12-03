@@ -280,8 +280,8 @@ footer span:first-child { color: var(--muted); font: 9px "DM Mono", Consolas, mo
   .connection { font-size: 0; }
   .connection-dot { margin: 0; }
   main { padding-top: 27px; }
-  .page-heading { align-items: flex-start; }
-  .heading-actions { align-items: flex-end; flex-direction: column-reverse; gap: 9px; }
+  .page-heading { align-items: flex-start; flex-wrap: wrap; }
+  .heading-actions { align-items: flex-end; flex-direction: column-reverse; gap: 9px; margin-left: auto; }
   .updated-at { font-size: 8px; }
   .refresh-button { padding: 8px 10px; }
   .subheading { max-width: 270px; font-size: 11px; line-height: 1.5; }
