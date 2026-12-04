@@ -25,6 +25,11 @@ MAX_DEMO_INJECTION_SIMULATED_SECONDS = 900
 MAX_METRIC_DEMO_INJECTION_SECONDS = 1800
 
 
+def _begin_immediate_write(connection: sqlite3.Connection) -> None:
+    if not connection.in_transaction:
+        connection.execute("BEGIN IMMEDIATE")
+
+
 def initialize_simulation_database(
     database_path: str | Path, simulation_speed: int
 ) -> None:
@@ -654,7 +659,7 @@ def start_demo_injection(
     injection_id = str(uuid4())
     with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         existing = connection.execute(
             """
             SELECT status, expires_at_utc FROM demo_injection_state
@@ -725,7 +730,7 @@ def poll_demo_injection(database_path: str | Path) -> dict[str, Any] | None:
     now = datetime.now(timezone.utc).isoformat()
     with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         row = connection.execute(
             "SELECT * FROM demo_injection_state WHERE singleton_id = 1"
         ).fetchone()
@@ -793,7 +798,7 @@ def record_demo_injected_sample(
 def stop_demo_injection(database_path: str | Path) -> dict[str, Any] | None:
     now = datetime.now(timezone.utc).isoformat()
     with sqlite_write_connection(database_path, timeout=5) as connection:
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         connection.execute(
             """
             UPDATE demo_injection_state
@@ -854,7 +859,7 @@ def start_metric_demo_injection(
     injection_id = str(uuid4())
     with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         legacy = connection.execute(
             """
             SELECT status, expires_at_utc FROM demo_injection_state
@@ -932,7 +937,7 @@ def poll_metric_demo_injection(
     sample_text = sample_time.isoformat()
     with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         row = connection.execute(
             """
             SELECT * FROM metric_demo_injections
@@ -994,7 +999,7 @@ def record_metric_demo_injected_sample(
         raise ValueError("sample_interval_seconds must be greater than zero.")
     with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         row = connection.execute(
             """
             SELECT metric_targets_json, metric_sample_counts_json
@@ -1045,7 +1050,7 @@ def stop_metric_demo_injection(
 ) -> dict[str, Any] | None:
     with sqlite_write_connection(database_path, timeout=5) as connection:
         connection.row_factory = sqlite3.Row
-        connection.execute("BEGIN IMMEDIATE")
+        _begin_immediate_write(connection)
         active = connection.execute(
             """
             SELECT last_sample_utc, samples_injected, actual_duration_seconds

@@ -127,6 +127,7 @@ def _load_tables(connection: sqlite3.Connection) -> tuple[Table, ...]:
         SELECT name, sql
         FROM sqlite_master
         WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+          AND name != '_telemetry_postgres_primary_outbox'
         ORDER BY name
         """
     ).fetchall()
@@ -248,6 +249,7 @@ def _index_definitions(connection: sqlite3.Connection) -> tuple[tuple[str, str],
             SELECT name, sql
             FROM sqlite_master
             WHERE type = 'index' AND sql IS NOT NULL
+              AND tbl_name != '_telemetry_postgres_primary_outbox'
             ORDER BY name
             """
         )

@@ -9,16 +9,15 @@
 and visualization for CPU, RAM, and transaction-throughput telemetry without
 claiming production accuracy.
 
-**Architecture.** The generator runs inside the worker. SQLite is the
-authoritative store; Phase 11.18 decisions also use a SQLite sidecar. FastAPI
-serves the dashboard. Optional PostgreSQL paths support API reads, asynchronous
-write mirroring/write-through, and a restart-based cutover; they do not make
-PostgreSQL authoritative.
+**Architecture.** The generator runs inside the worker. SQLite is the default
+store; Phase 11.18 decisions also use a SQLite sidecar. FastAPI serves the
+dashboard. Optional PostgreSQL paths support API reads, asynchronous mirroring,
+and an opt-in PostgreSQL-first write mode with a SQLite outbox fallback.
 
 ```mermaid
 flowchart LR
     G["Synthetic generator"] --> W["telemetry.worker"]
-    W --> S[("SQLite — authoritative")]
+    W --> S[("SQLite — default / local fallback")]
     W --> D["Phase 11.18 experimental detector"]
     D --> S2[("SQLite decision sidecar")]
     S --> A["FastAPI"]
@@ -60,7 +59,7 @@ and PostgreSQL isolation steps. For setup alternatives, use the existing
 |---|---|---|
 | `TELEMETRY_READ_BACKEND` | `sqlite` | Reads use SQLite unless explicitly switched; PostgreSQL reads cover only supported API routes. |
 | `TELEMETRY_WRITE_MIRROR` | `off` | Optional asynchronous SQLite-to-PostgreSQL mirror. |
-| `TELEMETRY_WRITE_BACKEND` | `sqlite` | Optional PostgreSQL write-through mode; SQLite commits first and remains authoritative. |
+| `TELEMETRY_WRITE_BACKEND` | `sqlite` | `postgres` keeps legacy SQLite-first asynchronous write-through; `postgres-primary` commits PostgreSQL first, then SQLite, with a durable SQLite outbox fallback. |
 
 For prerequisites, commands, rollback, and limitations, see
 [PostgreSQL cutover](docs/POSTGRESQL_CUTOVER.md) and
@@ -156,11 +155,12 @@ intentionally left unchanged.
 
 An optional asynchronous write mirror can be enabled with
 `TELEMETRY_WRITE_MIRROR=postgres`; it defaults to `off`. SQLite remains
-authoritative in that mode. Alternatively,
-`TELEMETRY_WRITE_BACKEND=postgres` (default `sqlite`) enables asynchronous
-PostgreSQL write-through while SQLite still commits first and remains
-authoritative. Both settings use the bounded background writer and do not
-interrupt SQLite writes.
+the committed source in that mode. `TELEMETRY_WRITE_BACKEND=postgres` is the
+legacy asynchronous SQLite-first mode. The opt-in
+`TELEMETRY_WRITE_BACKEND=postgres-primary` commits a transaction to PostgreSQL
+before SQLite and records PostgreSQL outages in a durable SQLite outbox. It
+does not provide an atomic transaction across both databases; see the
+[primary-mode design and failure matrix](docs/POSTGRESQL_PRIMARY_SYNC_DESIGN.md).
 Reads continue to use SQLite unless `TELEMETRY_READ_BACKEND` is changed. To
 repair missed changes, set `TELEMETRY_POSTGRES_DSN` and
 `TELEMETRY_POSTGRES_SCHEMA`, then run:
@@ -175,7 +175,7 @@ sequences. The experimental-shadow and Phase 11.18 live sidecar databases are
 not mirrored.
 
 See [docs/POSTGRESQL_CUTOVER.md](docs/POSTGRESQL_CUTOVER.md) for readiness,
-enable, restart-based rollback, and cutover limitations.
+enable, restart-based rollback, outbox handling, and cutover limitations.
 
 ## Windows PowerShell setup
 

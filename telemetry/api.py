@@ -28,7 +28,10 @@ from telemetry.postgres_copy import (
 )
 from telemetry.postgres_mirror import (
     postgres_mirror_failure_count,
+    postgres_primary_degraded,
+    postgres_primary_outbox_depth,
     postgres_write_enabled,
+    write_backend_mode,
 )
 
 from dotenv import load_dotenv
@@ -148,6 +151,9 @@ class HealthResponse(BaseModel):
     ]
     simulation_speed: int
     postgres_mirror_failures: int | None = None
+    write_mode: str
+    outbox_depth: int | None = None
+    degraded: bool
 
 
 class TelemetrySampleResponse(BaseModel):
@@ -1007,6 +1013,7 @@ def create_app(
         POSTGRES_SCHEMA_ENV, DEFAULT_POSTGRES_SCHEMA
     )
     mirror_enabled = postgres_write_enabled()
+    write_backend = write_backend_mode()
     if read_backend == "postgres":
         _validate_schema_name(postgres_schema)
     disposable_fixture_mode = (
@@ -1070,8 +1077,14 @@ def create_app(
                     _require_columns(connection, "telemetry_samples", TELEMETRY_COLUMNS)
                     _require_columns(connection, "anomaly_events", ANOMALY_COLUMNS)
         except HTTPException:
-            if read_backend == "postgres":
+            if read_backend == "postgres" and write_backend != "postgres-primary":
                 raise
+            outbox_depth = (
+                postgres_primary_outbox_depth(resolved_database_path)
+                if write_backend == "postgres-primary"
+                else None
+            )
+            degraded = True
             return HealthResponse(
                 status="degraded",
                 database_available=False,
@@ -1081,9 +1094,22 @@ def create_app(
                 postgres_mirror_failures=(
                     postgres_mirror_failure_count() if mirror_enabled else None
                 ),
+                write_mode=write_backend,
+                outbox_depth=outbox_depth,
+                degraded=degraded,
             )
+        outbox_depth = (
+            postgres_primary_outbox_depth(resolved_database_path)
+            if write_backend == "postgres-primary"
+            else None
+        )
+        degraded = (
+            postgres_primary_degraded(resolved_database_path)
+            if write_backend == "postgres-primary"
+            else False
+        )
         return HealthResponse(
-            status="ok",
+            status="degraded" if degraded else "ok",
             database_available=True,
             synthetic_label="NSE_SIM",
             mode=run_mode,
@@ -1091,6 +1117,9 @@ def create_app(
             postgres_mirror_failures=(
                 postgres_mirror_failure_count() if mirror_enabled else None
             ),
+            write_mode=write_backend,
+            outbox_depth=outbox_depth,
+            degraded=degraded,
         )
 
     @app.get("/api/telemetry", response_model=TelemetryResponse)

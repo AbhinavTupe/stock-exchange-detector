@@ -87,6 +87,8 @@ def test_reads_recent_telemetry_and_persisted_anomaly_events(
         "synthetic_label": "NSE_SIM",
         "mode": "REAL-TIME",
         "simulation_speed": 1,
+        "write_mode": "sqlite",
+        "degraded": False,
     }
     assert telemetry.status_code == 200
     assert telemetry.json() == {

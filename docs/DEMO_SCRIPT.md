@@ -209,6 +209,21 @@ process-local counter reported 1). After restart, backfill reported
 worker/API restarted with mirror `off` and API health `ok`. The throwaway
 container and volume were removed.
 
+**VERIFIED PostgreSQL-primary (2026-12-03/04):** in a unique throwaway
+Compose project on ports 55437-55441, 27 controlled writes completed with
+zero PostgreSQL parity differences. Stopping PostgreSQL caused durable outbox
+growth (12 entries in the measured latency run); health reported
+`postgres-primary` and degraded status. Restarting PostgreSQL drained the
+outbox to zero. An actual `telemetry.worker` process also continued through a
+PostgreSQL outage; after recovery it persisted 74 samples with zero parity
+differences. Offline rollback reset the profile to SQLite while PostgreSQL was
+stopped and reported the pending outbox state. The measured 10-write SQLite
+baseline was p50=4.287 ms/p99=6.972 ms; 10 warmed primary writes were
+p50=15.406 ms/p99=26.969 ms, an added p99 of 19.997 ms. Five outage writes
+measured p50=5.796 ms/p99=11.484 ms. These are small local samples, not
+production latency guarantees. The shared `ariviti-postgres` remained healthy
+after each throwaway project was removed.
+
 ## Known issues
 
 - No application-code failures remained in the verified flow. The previous

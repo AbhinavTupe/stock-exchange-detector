@@ -30,7 +30,12 @@ from telemetry.postgres_copy import (
     open_sqlite_source,
 )
 from telemetry.postgres_verify import verify_copy
-from telemetry.postgres_mirror import WRITE_BACKEND_ENV, WRITE_MIRROR_ENV
+from telemetry.postgres_mirror import (
+    WRITE_BACKEND_ENV,
+    WRITE_MIRROR_ENV,
+    _disable_primary_triggers,
+    postgres_primary_outbox_depth,
+)
 
 POSTGRES_SCHEMA_ENV = "TELEMETRY_POSTGRES_SCHEMA"
 PROFILE_PATH_ENV = "TELEMETRY_PROFILE_FILE"
@@ -234,8 +239,10 @@ def write_profile(
         raise ValueError("read backend must be 'sqlite' or 'postgres'.")
     if write_mirror not in {"off", "postgres"}:
         raise ValueError("write mirror must be 'off' or 'postgres'.")
-    if write_backend not in {"sqlite", "postgres"}:
-        raise ValueError("write backend must be 'sqlite' or 'postgres'.")
+    if write_backend not in {"sqlite", "postgres", "postgres-primary"}:
+        raise ValueError(
+            "write backend must be 'sqlite', 'postgres', or 'postgres-primary'."
+        )
     _validate_schema_name(schema)
     contents = (
         f"# PostgreSQL DSN is supplied via the {POSTGRES_DSN_ENV} environment variable.\n"
@@ -270,7 +277,7 @@ def enable_cutover(
             profile,
             read_backend="postgres",
             write_mirror="off",
-            write_backend="postgres",
+            write_backend="postgres-primary",
             schema=schema,
         )
     return report
@@ -318,6 +325,11 @@ def _arguments() -> argparse.Namespace:
     rollback_parser.add_argument(
         "--schema", default=os.environ.get(POSTGRES_SCHEMA_ENV, DEFAULT_SCHEMA)
     )
+    rollback_parser.add_argument(
+        "--source",
+        default=os.environ.get("DATABASE_PATH", "data/telemetry.db"),
+        help="SQLite database path used to report pending primary outbox entries",
+    )
     status_parser = commands.add_parser("status", help="Show the local profile mode")
     _profile_arguments(status_parser)
     return parser.parse_args()
@@ -351,6 +363,13 @@ def main() -> int:
 
     if arguments.command == "rollback":
         try:
+            outbox_depth = postgres_primary_outbox_depth(arguments.source)
+            outbox_state = "empty" if outbox_depth == 0 else "pending"
+            _disable_primary_triggers(arguments.source)
+        except (OSError, sqlite3.Error):
+            outbox_depth = None
+            outbox_state = "unavailable"
+        try:
             write_profile(
                 arguments.profile,
                 read_backend="sqlite",
@@ -364,6 +383,10 @@ def main() -> int:
         print(
             "Profile switched to read=sqlite; write=sqlite; mirror=off: "
             f"{arguments.profile}"
+        )
+        print(
+            f"Primary outbox state at {arguments.source}: {outbox_state}"
+            + (f" ({outbox_depth} entries)" if outbox_depth is not None else "")
         )
         return 0
 
