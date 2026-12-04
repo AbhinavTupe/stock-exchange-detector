@@ -74,7 +74,7 @@ def test_enable_profile_uses_postgres_write_backend_after_readiness(
     contents = profile.read_text(encoding="utf-8")
     assert "TELEMETRY_READ_BACKEND=postgres" in contents
     assert "TELEMETRY_WRITE_MIRROR=off" in contents
-    assert f"{WRITE_BACKEND_ENV}=postgres" in contents
+    assert f"{WRITE_BACKEND_ENV}=postgres-primary" in contents
 
 
 def test_readiness_failure_is_redacted_and_does_not_modify_sqlite(
@@ -112,8 +112,21 @@ def test_readiness_failure_is_redacted_and_does_not_modify_sqlite(
     assert hashlib.sha256(source.read_bytes()).digest() == before
 
 
-def test_rollback_writes_sqlite_profile_without_postgres(tmp_path, monkeypatch):
+def test_rollback_writes_sqlite_profile_without_postgres(tmp_path, monkeypatch, capsys):
     profile = tmp_path / ".env.postgres"
+    source = tmp_path / "source.sqlite3"
+    with sqlite3.connect(source) as connection:
+        connection.execute(
+            """
+            CREATE TABLE _telemetry_postgres_primary_outbox (
+                id INTEGER PRIMARY KEY,
+                transaction_id TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO _telemetry_postgres_primary_outbox VALUES (1, 'pending')"
+        )
 
     def postgres_must_not_be_touched(*args, **kwargs):
         raise AssertionError("rollback must not connect to PostgreSQL")
@@ -122,10 +135,19 @@ def test_rollback_writes_sqlite_profile_without_postgres(tmp_path, monkeypatch):
     monkeypatch.delenv("TELEMETRY_POSTGRES_DSN", raising=False)
     monkeypatch.setattr(
         "sys.argv",
-        ["postgres_cutover", "rollback", "--profile", str(profile)],
+        [
+            "postgres_cutover",
+            "rollback",
+            "--profile",
+            str(profile),
+            "--source",
+            str(source),
+        ],
     )
 
     assert postgres_cutover.main() == 0
+    captured = capsys.readouterr()
+    assert "pending (1 entries)" in captured.out
     contents = profile.read_text(encoding="utf-8")
     assert "TELEMETRY_READ_BACKEND=sqlite" in contents
     assert "TELEMETRY_WRITE_MIRROR=off" in contents

@@ -14,15 +14,24 @@
   meet its pre-registered false-alarm-minutes reduction criterion and reported
   synthetic miss and delay regressions
   ([held-out study](../reports/false_alarm_reduction_held_out_20261203.md)).
-- **SQLite is authoritative:** SQLite commits first. Optional PostgreSQL is
-  asynchronous write-through/mirroring and can lag; it is not the primary
-  source of truth. PostgreSQL read mode supports only selected API routes, and
-  read failures return an API error rather than falling back to SQLite
-  ([PostgreSQL write-through design](POSTGRESQL_PRIMARY_DESIGN.md),
+- **PostgreSQL commit ordering has limits:** SQLite remains the default and is
+  first in the legacy asynchronous `write=postgres` mode. In opt-in
+  `write=postgres-primary`, PostgreSQL commits before SQLite, with a durable
+  SQLite outbox on PostgreSQL failure. A crash or SQLite commit failure after
+  PostgreSQL commits can temporarily leave SQLite stale; repair is attempted
+  from PostgreSQL, but there is no cross-database atomic commit. Deletes are
+  not replicated. PostgreSQL reads cover only supported API routes and do not
+  silently fall back to SQLite
+  ([primary-mode failure matrix](POSTGRESQL_PRIMARY_SYNC_DESIGN.md),
+  [legacy write-through design](POSTGRESQL_PRIMARY_DESIGN.md),
   [Stage 1 copy](POSTGRESQL_STAGE1_COPY.md)).
-- **Deletes are not mirrored:** PostgreSQL upserts and backfills do not remove
-  PostgreSQL-only rows. Reconciliation may be needed after deletes
-  ([PostgreSQL cutover](POSTGRESQL_CUTOVER.md)).
+- **Primary-mode latency evidence is limited:** a 10-write local Compose sample
+  measured added p99 of 19.997 ms against the <25 ms target. The small
+  throwaway-database sample is not a production latency guarantee
+  ([measured run](DEMO_SCRIPT.md)).
+- **Deletes are not mirrored:** PostgreSQL upserts, outbox replay, and backfills
+  do not remove PostgreSQL-only rows. Reconciliation may be needed after
+  deletes ([PostgreSQL cutover](POSTGRESQL_CUTOVER.md)).
 - **Labels are noisy:** NAB labels may omit anomalies or include normal
   behavior; the evaluation also forward-fills coarse observations and uses
   pseudo-slots rather than market sessions
